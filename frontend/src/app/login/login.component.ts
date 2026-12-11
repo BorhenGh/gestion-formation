@@ -1,14 +1,19 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, Optional } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { environment } from 'src/environments/environment';
+import { demoAccounts, demoPassword, environment } from 'src/environments/environment';
+import { DEMO_RESET } from '../demo/demo-reset';
 import { Role } from '../models/role';
 import { AuthService } from '../services/auth.service';
+import { ConfirmDialogComponent } from '../shared/confirm-dialog.component';
 import { NIVEAUX, apiError } from '../shared/labels';
 import { NotifyService } from '../shared/notify.service';
 
 interface DemoAccount { label: string; email: string; }
+/** Compte pré-rempli dans le build « demo » ; vide dans les autres builds. */
+const FIRST_DEMO_EMAIL = demoAccounts[0]?.email ?? '';
 
 @Component({
   selector: 'app-login',
@@ -17,12 +22,9 @@ interface DemoAccount { label: string; email: string; }
 })
 export class LoginComponent implements OnInit {
   readonly demo = environment.demo;
-  readonly demoPassword = 'demo1234';
-  readonly demoAccounts: DemoAccount[] = [
-    { label: 'Responsable', email: 'responsable@demo.tn' },
-    { label: 'Collaborateur', email: 'collaborateur@demo.tn' },
-    { label: 'Administrateur', email: 'admin@demo.tn' },
-  ];
+  // Les comptes de démonstration viennent de environment.demo.ts : les autres builds n'en contiennent aucun.
+  readonly demoPassword = demoPassword;
+  readonly demoAccounts: DemoAccount[] = demoAccounts;
   readonly niveaux = NIVEAUX;
   readonly today = new Date().toISOString().slice(0, 10);
 
@@ -32,8 +34,8 @@ export class LoginComponent implements OnInit {
   info = '';
 
   loginForm = new FormGroup({
-    email: new FormControl(environment.demo ? 'responsable@demo.tn' : '', { nonNullable: true, validators: [Validators.required, Validators.email] }),
-    password: new FormControl(environment.demo ? 'demo1234' : '', { nonNullable: true, validators: [Validators.required] }),
+    email: new FormControl(FIRST_DEMO_EMAIL, { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    password: new FormControl(demoPassword, { nonNullable: true, validators: [Validators.required] }),
   });
 
   signupForm = new FormGroup({
@@ -46,7 +48,14 @@ export class LoginComponent implements OnInit {
     niveau: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
-  constructor(private auth: AuthService, private router: Router, private route: ActivatedRoute, private notify: NotifyService) {}
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+    private route: ActivatedRoute,
+    private notify: NotifyService,
+    private dialog: MatDialog,
+    @Optional() @Inject(DEMO_RESET) private demoReset: (() => void) | null,
+  ) {}
 
   ngOnInit(): void {
     if (this.route.snapshot.queryParamMap.get('expire')) {
@@ -63,6 +72,24 @@ export class LoginComponent implements OnInit {
   useDemoAccount(account: DemoAccount): void {
     this.loginForm.setValue({ email: account.email, password: this.demoPassword });
     this.error = '';
+  }
+
+  /** Build « demo » : remet les données fictives de départ (comptes, formations, demandes, compétences, plans). */
+  resetDemo(): void {
+    const reset = this.demoReset;
+    if (!reset) { return; }
+    ConfirmDialogComponent.open(this.dialog, {
+      title: 'Réinitialiser la démo',
+      message: 'Les données de départ seront rétablies. Les comptes créés et les modifications faites sur ce navigateur seront effacés.',
+      confirmLabel: 'Réinitialiser',
+    }).subscribe((confirmed) => {
+      if (!confirmed) { return; }
+      reset();
+      this.loginForm.setValue({ email: FIRST_DEMO_EMAIL, password: this.demoPassword });
+      this.error = '';
+      this.info = '';
+      this.notify.success('Les données de démonstration ont été réinitialisées.');
+    });
   }
 
   login(): void {

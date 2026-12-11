@@ -53,6 +53,10 @@
             </button>
           </div>
           <small>{{ loginForm.controls.email.value }}</small>
+          <p class="demo-reset">
+            Données modifiées ou compte bloqué&nbsp;?
+            <button type="button" class="link" (click)="resetDemo()">Réinitialiser les données de démonstration</button>
+          </p>
         </div>
 
         <p class="switch">Pas encore de compte ? <button type="button" class="link" (click)="switchMode('signup')">Créer un compte collaborateur</button></p>

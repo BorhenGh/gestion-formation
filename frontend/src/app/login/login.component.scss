@@ -142,6 +142,17 @@ h1 {
   }
 }
 
+.demo-reset {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #c7d2fe;
+  color: var(--gf-muted);
+
+  .link {
+    text-align: left;
+  }
+}
+
 .demo-accounts {
   display: flex;
   flex-wrap: wrap;

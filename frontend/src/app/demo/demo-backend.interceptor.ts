@@ -5,11 +5,15 @@
  * les valeurs d'enum et les règles (quota, doublon de demande…) suivent les contrôleurs Spring.
  * Comme le backend, les routes métier ne vérifient pas le rôle : ce sont les menus et les gardes du
  * front qui séparent les rôles. Actif seulement dans le build « demo » (environment.demo = true).
+ *
+ * Une règle n'existe que dans la démo, pour qu'un visiteur ne la casse pas pour les suivants sur
+ * le même navigateur : les comptes des boutons de la page de connexion (demoAccounts) ne
+ * peuvent être ni supprimés ni changer d'email ou de mot de passe.
  */
 import { Injectable } from '@angular/core';
 import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of, throwError } from 'rxjs';
-import { environment } from 'src/environments/environment';
+import { demoAccounts, demoPassword, environment } from 'src/environments/environment';
 import { Competence } from '../models/competence';
 import { EtatDemande } from '../models/demande-formation';
 import { Formation } from '../models/Formation';
@@ -22,7 +26,7 @@ const AUTH = '/api/v1/auth';
 const ROOT = '/gestionformation/v1';
 /** Clé versionnée : changer le suffixe quand la forme des données change, les anciennes sont alors ignorées. */
 const KEY = 'demo-db.v1';
-const DEMO_PASSWORD = 'demo1234';
+const DEMO_PASSWORD = demoPassword;
 
 type DemoUser = Utilisateur & { password: string };
 interface DemoDemande { iddemande: number; etat: EtatDemande; formation: number; collaborateur: number; heureFormation: string; }
@@ -143,6 +147,12 @@ function load(): DemoDb {
 }
 function save(db: DemoDb): void { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* stockage indisponible */ } }
 
+/** Page de connexion de la démo (jeton DEMO_RESET) : efface les modifications du visiteur et recrée le jeu de départ. */
+export function resetDemoData(): void {
+  try { localStorage.removeItem(KEY); } catch { /* stockage indisponible */ }
+  save(seed());
+}
+
 // ---------------------------------------------------------------- outils
 const ok = (body: unknown, status = 200): Observable<HttpEvent<unknown>> => of(new HttpResponse({ status, body })).pipe(delay(150));
 const fail = (status: number, message: string, url: string): Observable<HttpEvent<unknown>> =>
@@ -150,6 +160,8 @@ const fail = (status: number, message: string, url: string): Observable<HttpEven
 const nextId = (ids: (number | null)[]): number => Math.max(0, ...ids.map((x) => x ?? 0)) + 1;
 const sameMail = (a: unknown, b: unknown) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
 const text = (v: unknown): string | null => (v == null ? null : String(v));
+/** Comptes des boutons de la page de connexion : la démo les garde utilisables (ni suppression, ni changement d'email ou de mot de passe). */
+const isDemoAccount = (u: DemoUser): boolean => demoAccounts.some((a) => sameMail(a.email, u.email));
 const ROLES = Object.values(Role) as string[];
 
 function b64url(o: object): string {
@@ -256,6 +268,8 @@ export class DemoBackendInterceptor implements HttpInterceptor {
       const role = x[1] === 'collaborateur' ? Role.Collaborateur : x[1] === 'responsable' ? Role.Responsable : null;
       const i = users.findIndex((v) => v.id_user === id && (!role || v.role === role));
       if (i >= 0) {
+        // Règle propre à la démo (le backend, lui, supprime tout compte).
+        if (isDemoAccount(users[i])) { return fail(403, 'Ce compte de démonstration ne peut pas être supprimé : il sert à la connexion de la démo.', url); }
         // Comme le backend : les demandes validées du collaborateur libèrent leur place avant de disparaître.
         db.demandes.filter((dm) => dm.collaborateur === id && dm.etat === 'Valider').forEach((dm) => {
           const f = formation(dm.formation);
@@ -294,7 +308,12 @@ export class DemoBackendInterceptor implements HttpInterceptor {
       if (users.some((v) => v.id_user !== u.id_user && sameMail(v.email, body.email))) {
         return throwError(() => new HttpErrorResponse({ status: 400, url, error: null })).pipe(delay(150));
       }
-      Object.assign(u, this.fields(body, role), { email: String(body.email ?? u.email).trim() || u.email });
+      const email = String(body.email ?? u.email).trim() || u.email;
+      // Règle propre à la démo : les comptes des boutons de connexion gardent leur email et leur mot de passe.
+      if (isDemoAccount(u) && (!sameMail(email, u.email) || (body.password && String(body.password) !== u.password))) {
+        return fail(403, 'Compte de démonstration : son email et son mot de passe ne peuvent pas être modifiés.', url);
+      }
+      Object.assign(u, this.fields(body, role), { email });
       if (body.password) { u.password = String(body.password); }
       save(db);
       return ok(this.pub(u));

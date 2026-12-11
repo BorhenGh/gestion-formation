@@ -26,7 +26,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { environment } from 'src/environments/environment';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
-import { DemoBackendInterceptor } from './demo/demo-backend.interceptor';
+import { DemoBackendInterceptor, resetDemoData } from './demo/demo-backend.interceptor';
+import { DEMO_RESET } from './demo/demo-reset';
 import { TokenInterceptorService } from './services/token-interceptor.service';
 
 // Mise en page
@@ -127,8 +128,12 @@ export function tokenGetter(): string | null {
     { provide: LOCALE_ID, useValue: 'fr' },
     { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline' } },
     { provide: HTTP_INTERCEPTORS, useClass: TokenInterceptorService, multi: true },
-    // Build « demo » uniquement : le faux backend répond à la place de l'API (placé après l'intercepteur du jeton).
-    ...(environment.demo ? [{ provide: HTTP_INTERCEPTORS, useClass: DemoBackendInterceptor, multi: true }] : []),
+    // Build « demo » uniquement : le faux backend répond à la place de l'API (placé après l'intercepteur du jeton),
+    // et la page de connexion peut remettre ses données de départ.
+    ...(environment.demo ? [
+      { provide: HTTP_INTERCEPTORS, useClass: DemoBackendInterceptor, multi: true },
+      { provide: DEMO_RESET, useValue: resetDemoData },
+    ] : []),
   ],
   bootstrap: [AppComponent],
 })
