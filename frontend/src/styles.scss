@@ -193,6 +193,11 @@ input.mat-input-element::-webkit-calendar-picker-indicator { padding: 0; margin:
   .search { max-width: none; }
 }
 
+/* ---------- Build « demo » : la fin de page reste au-dessus de la pastille fixe « Démo · données fictives » ---------- */
+@media screen {
+  body.demo-mode .page { padding-bottom: 60px; }
+}
+
 /* ---------- Impression (plan de formation -> PDF via l'impression du navigateur) ---------- */
 .print-only { display: none; }
 @media print {
