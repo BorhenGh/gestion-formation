@@ -48,8 +48,10 @@ button, input, select, textarea { font-family: inherit; }
 .mat-dialog-content { max-height: 72vh !important; }
 .mat-dialog-actions { padding: 12px 0 !important; gap: 8px; }
 .mat-form-field { width: 100%; }
-/* Champs date et heure : même hauteur que les champs de texte */
-input.mat-input-element[type="date"], input.mat-input-element[type="time"] { height: 1.125em; line-height: 1.125; }
+/* Champs date et heure : même hauteur que les champs de texte, sans couper la valeur ni l'icône.
+   Material ajoute un ::after (une espace) qui agrandit ces champs : on le retire au lieu de forcer la hauteur. */
+input.mat-input-element[type="date"], input.mat-input-element[type="time"] { height: auto; line-height: 1.125; }
+input.mat-input-element[type="date"]::after, input.mat-input-element[type="time"]::after { content: none; }
 input.mat-input-element::-webkit-datetime-edit, input.mat-input-element::-webkit-datetime-edit-fields-wrapper { padding: 0; }
 input.mat-input-element::-webkit-calendar-picker-indicator { padding: 0; margin: 0; cursor: pointer; }
 .snack-success { background: #166534 !important; color: #fff !important; }
