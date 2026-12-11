@@ -6,9 +6,10 @@
  * Comme le backend, les routes métier ne vérifient pas le rôle : ce sont les menus et les gardes du
  * front qui séparent les rôles. Actif seulement dans le build « demo » (environment.demo = true).
  *
- * Une règle n'existe que dans la démo, pour qu'un visiteur ne la casse pas pour les suivants sur
+ * Deux règles n'existent que dans la démo, pour qu'un visiteur ne la casse pas pour les suivants sur
  * le même navigateur : les comptes des boutons de la page de connexion (demoAccounts) ne
- * peuvent être ni supprimés ni changer d'email ou de mot de passe.
+ * peuvent être ni supprimés ni changer d'email ou de mot de passe, et les dates des formations et des
+ * demandes avancent quand le visiteur revient plus d'une semaine après (voir keepUpcoming).
  */
 import { Injectable } from '@angular/core';
 import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpResponse } from '@angular/common/http';
@@ -20,18 +21,22 @@ import { Formation } from '../models/Formation';
 import { PlanFormation } from '../models/plan-formation';
 import { Role } from '../models/role';
 import { Utilisateur } from '../models/utilisateur';
-import { NIVEAUX, SPECIALITES, toDateInput, toTimeInput } from '../shared/labels';
+import { NIVEAUX, SPECIALITES, parseDate, toDateInput, toTimeInput } from '../shared/labels';
 
 const AUTH = '/api/v1/auth';
 const ROOT = '/gestionformation/v1';
 /** Clé versionnée : changer le suffixe quand la forme des données change, les anciennes sont alors ignorées. */
 const KEY = 'demo-db.v1';
 const DEMO_PASSWORD = demoPassword;
+/** Visiteur qui revient : à partir de ce nombre de jours, les dates des formations et des demandes sont avancées. */
+const SHIFT_AFTER_DAYS = 7;
 
 type DemoUser = Utilisateur & { password: string };
 interface DemoDemande { iddemande: number; etat: EtatDemande; formation: number; collaborateur: number; heureFormation: string; }
 interface DemoLink { collaborateur: number; competence: number; }
 interface DemoDb {
+  /** Jour (« yyyy-MM-dd ») auquel les dates relatives des formations et des demandes ont été calculées. */
+  jour?: string;
   utilisateurs: DemoUser[];
   formations: Formation[];
   competences: Competence[];
@@ -126,7 +131,7 @@ function seed(): DemoDb {
   });
   plans.unshift({ ...globalPlan(formations), id: history.length + 1, titre: 'Plan global en cours', date_debut: day(-3) });
 
-  return { utilisateurs, formations, competences, liens, demandes, plans };
+  return { jour: day(0), utilisateurs, formations, competences, liens, demandes, plans };
 }
 
 /** Même calcul que PlanFormationServiceImpl.genererPlanGlobal. */
@@ -141,11 +146,36 @@ function globalPlan(formations: Formation[]): PlanFormation {
   };
 }
 
+const TABLES: (keyof DemoDb)[] = ['utilisateurs', 'formations', 'competences', 'liens', 'demandes', 'plans'];
+
 function load(): DemoDb {
-  try { const raw = localStorage.getItem(KEY); if (raw) { return JSON.parse(raw) as DemoDb; } } catch { /* données illisibles : on repart du jeu de départ */ }
+  try {
+    const raw = localStorage.getItem(KEY);
+    const db = raw ? (JSON.parse(raw) as DemoDb) : null;
+    if (db && TABLES.every((table) => Array.isArray(db[table]))) { return keepUpcoming(db); }
+  } catch { /* données illisibles : on repart du jeu de départ */ }
   const db = seed(); save(db); return db;
 }
 function save(db: DemoDb): void { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* stockage indisponible */ } }
+
+/**
+ * Les dates du jeu de départ sont relatives au jour de la première visite. Quand le visiteur revient
+ * une semaine ou plus après, les formations et les demandes avancent du même nombre de jours : le
+ * catalogue garde des formations à venir, et les comptes comme les modifications du visiteur sont conservés.
+ */
+function keepUpcoming(db: DemoDb): DemoDb {
+  const today = toDateInput(new Date());
+  const from = parseDate(db.jour);
+  if (!from) { db.jour = today; save(db); return db; }
+  const days = Math.round((parseDate(today)!.getTime() - from.getTime()) / 86_400_000);
+  if (days < SHIFT_AFTER_DAYS) { return db; }
+  const later = (value: unknown): Date | null => { const d = parseDate(value); if (d) { d.setDate(d.getDate() + days); } return d; };
+  db.formations.forEach((f) => { f.date_formation = toDateInput(later(f.date_formation)) || f.date_formation; });
+  db.demandes.forEach((dm) => { dm.heureFormation = later(dm.heureFormation)?.toISOString() ?? dm.heureFormation; });
+  db.jour = today;
+  save(db);
+  return db;
+}
 
 /** Page de connexion de la démo (jeton DEMO_RESET) : efface les modifications du visiteur et recrée le jeu de départ. */
 export function resetDemoData(): void {
