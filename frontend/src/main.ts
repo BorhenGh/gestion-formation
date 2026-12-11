@@ -17,7 +17,7 @@ if (environment.demo) {
   };
   const badge = document.createElement('div');
   badge.id = 'demo-badge';
-  badge.textContent = 'Démo · données fictives';
+  badge.textContent = 'Démo · projet 2023 · données fictives';
   badge.setAttribute('style', 'position:fixed;right:12px;bottom:12px;z-index:9999;font:600 12px system-ui,sans-serif;padding:6px 10px;border-radius:999px;background:#1f2937;color:#fff;opacity:.85;pointer-events:none');
   document.body.appendChild(badge);
   // Marge en bas des pages pour que la pastille ne recouvre pas les derniers boutons (voir styles.scss).
