@@ -17,12 +17,12 @@
     <div class="form-grid">
       <mat-form-field appearance="outline">
         <mat-label>Prénom</mat-label>
-        <input matInput formControlName="prenom" autocomplete="given-name" />
+        <input matInput formControlName="prenom" autocomplete="given-name" maxlength="60" />
         <mat-error>Le prénom est obligatoire.</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Nom</mat-label>
-        <input matInput formControlName="nom" autocomplete="family-name" />
+        <input matInput formControlName="nom" autocomplete="family-name" maxlength="60" />
         <mat-error>Le nom est obligatoire.</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
@@ -36,17 +36,17 @@
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Pays</mat-label>
-        <input matInput formControlName="pays" autocomplete="country-name" />
+        <input matInput formControlName="pays" autocomplete="country-name" maxlength="60" />
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Pseudo</mat-label>
-        <input matInput formControlName="pseudo" autocomplete="nickname" />
+        <input matInput formControlName="pseudo" autocomplete="nickname" maxlength="40" />
       </mat-form-field>
 
       <ng-container *ngIf="u.role === Role.Collaborateur">
         <mat-form-field appearance="outline">
           <mat-label>Diplôme</mat-label>
-          <input matInput formControlName="diplome" />
+          <input matInput formControlName="diplome" maxlength="120" />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Niveau</mat-label>
@@ -60,7 +60,7 @@
       <ng-container *ngIf="u.role === Role.Responsable">
         <mat-form-field appearance="outline">
           <mat-label>Grade</mat-label>
-          <input matInput formControlName="grade" />
+          <input matInput formControlName="grade" maxlength="80" />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Spécialité</mat-label>

@@ -16,7 +16,7 @@ import { NotifyService } from 'src/app/shared/notify.service';
         <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
         <mat-form-field appearance="outline">
           <mat-label>Nom</mat-label>
-          <input matInput formControlName="nom" />
+          <input matInput formControlName="nom" maxlength="120" />
           <mat-error>Le nom est obligatoire.</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
@@ -28,7 +28,7 @@ import { NotifyService } from 'src/app/shared/notify.service';
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Lien vers une ressource (facultatif)</mat-label>
-          <input matInput type="url" formControlName="lien" placeholder="https://…" />
+          <input matInput type="url" formControlName="lien" placeholder="https://…" maxlength="255" />
           <mat-error>Le lien doit commencer par http:// ou https://</mat-error>
         </mat-form-field>
       </mat-dialog-content>

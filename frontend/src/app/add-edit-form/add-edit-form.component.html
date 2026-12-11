@@ -5,12 +5,12 @@
     <div class="form-grid">
       <mat-form-field appearance="outline" class="full">
         <mat-label>Titre</mat-label>
-        <input matInput formControlName="titre" />
+        <input matInput formControlName="titre" maxlength="120" />
         <mat-error>Le titre est obligatoire.</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline" class="full">
         <mat-label>Description</mat-label>
-        <textarea matInput rows="2" formControlName="description"></textarea>
+        <textarea matInput rows="2" formControlName="description" maxlength="255"></textarea>
         <mat-error *ngIf="Reactiveform.controls.description.hasError('required')">La description est obligatoire.</mat-error>
         <mat-error *ngIf="Reactiveform.controls.description.hasError('maxlength')">255 caractères au maximum.</mat-error>
       </mat-form-field>
@@ -54,7 +54,7 @@
       </mat-form-field>
       <mat-form-field appearance="outline" class="full">
         <mat-label>Lien (facultatif)</mat-label>
-        <input matInput type="url" formControlName="lien" placeholder="https://…" />
+        <input matInput type="url" formControlName="lien" placeholder="https://…" maxlength="255" />
         <mat-error>Le lien doit commencer par http:// ou https://</mat-error>
       </mat-form-field>
     </div>

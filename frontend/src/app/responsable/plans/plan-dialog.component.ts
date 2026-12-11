@@ -16,7 +16,7 @@ import { NotifyService } from 'src/app/shared/notify.service';
         <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
         <mat-form-field appearance="outline">
           <mat-label>Titre du plan</mat-label>
-          <input matInput formControlName="titre" placeholder="Ex. : Plan de formation 2027" />
+          <input matInput formControlName="titre" placeholder="Ex. : Plan de formation 2027" maxlength="120" />
           <mat-error *ngIf="form.controls.titre.hasError('required')">Le titre est obligatoire.</mat-error>
           <mat-error *ngIf="form.controls.titre.hasError('maxlength')">120 caractères au maximum.</mat-error>
         </mat-form-field>

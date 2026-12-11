@@ -68,12 +68,12 @@
         <div class="form-grid">
           <mat-form-field appearance="outline">
             <mat-label>Prénom</mat-label>
-            <input matInput formControlName="firstname" autocomplete="given-name" />
+            <input matInput formControlName="firstname" autocomplete="given-name" maxlength="60" />
             <mat-error>Le prénom est obligatoire.</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Nom</mat-label>
-            <input matInput formControlName="lastname" autocomplete="family-name" />
+            <input matInput formControlName="lastname" autocomplete="family-name" maxlength="60" />
             <mat-error>Le nom est obligatoire.</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline" class="full">
@@ -103,7 +103,7 @@
           </mat-form-field>
           <mat-form-field appearance="outline" class="full">
             <mat-label>Diplôme</mat-label>
-            <input matInput formControlName="diplome" placeholder="Ex. : Licence en informatique" />
+            <input matInput formControlName="diplome" placeholder="Ex. : Licence en informatique" maxlength="120" />
             <mat-error>Le diplôme est obligatoire.</mat-error>
           </mat-form-field>
         </div>
