@@ -190,6 +190,23 @@ public class DemandeFormationServiceImpl implements DemandeFormationService {
     }
 
     @Override
+    @Transactional
+    public void libererPlacesDuCollaborateur(Integer idCollaborateur) {
+        if (idCollaborateur == null) {
+            return;
+        }
+        // Les demandes d'un collaborateur supprimé disparaissent en cascade : sans ceci, les formations
+        // gardaient les places de ses demandes validées et pouvaient rester « complètes » à tort.
+        collaborateurRepository.findById(idCollaborateur).ifPresent(collaborateur ->
+                demandeFormationRepository.findByEtatAndCollaborateur(EtatDemande.Valider, collaborateur).forEach(demandeFormation -> {
+                    libererPlace(demandeFormation);
+                    if (demandeFormation.getFormation() != null) {
+                        formationRepository.save(demandeFormation.getFormation());
+                    }
+                }));
+    }
+
+    @Override
     public long getNombreDemandesValides() {
         return demandeFormationRepository.countByEtat(EtatDemande.Valider);
     }

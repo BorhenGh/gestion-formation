@@ -10,6 +10,7 @@ import com.sesame.gestionformation.exception.InvalidEntityException;
 import com.sesame.gestionformation.model.Role;
 import com.sesame.gestionformation.model.Utilisateur;
 import com.sesame.gestionformation.services.CollaborateurService;
+import com.sesame.gestionformation.services.DemandeFormationService;
 import com.sesame.gestionformation.validators.CollaborateurValidator;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,8 @@ public class CollaborateurServiceImpl implements CollaborateurService
     CollaborateurRepository collaborateurRepository;
     @Autowired
     UtilisateurRepository utilisateurRepository;
+    @Autowired
+    DemandeFormationService demandeFormationService;
 @Autowired
     public CollaborateurServiceImpl(PasswordEncoder passwordEncoder, CollaborateurRepository collaborateurRepository) {
     this.passwordEncoder = passwordEncoder;
@@ -67,12 +70,15 @@ public class CollaborateurServiceImpl implements CollaborateurService
     }
 
     @Override
+    @Transactional
     public void delete(Integer id) {
         if (id==null){
             log.error("Collaborateur que vous voulez supprimé avec cette ID est n'est pas existe dans la base ");
             return;
         }
 
+        // Les demandes validées du collaborateur rendent leur place avant d'être supprimées avec lui.
+        demandeFormationService.libererPlacesDuCollaborateur(id);
         collaborateurRepository.deleteById(id);
 
     }

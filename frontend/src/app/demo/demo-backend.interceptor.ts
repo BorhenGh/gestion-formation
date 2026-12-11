@@ -256,6 +256,11 @@ export class DemoBackendInterceptor implements HttpInterceptor {
       const role = x[1] === 'collaborateur' ? Role.Collaborateur : x[1] === 'responsable' ? Role.Responsable : null;
       const i = users.findIndex((v) => v.id_user === id && (!role || v.role === role));
       if (i >= 0) {
+        // Comme le backend : les demandes validées du collaborateur libèrent leur place avant de disparaître.
+        db.demandes.filter((dm) => dm.collaborateur === id && dm.etat === 'Valider').forEach((dm) => {
+          const f = formation(dm.formation);
+          if (f && f.nbre_places > 0) { f.nbre_places--; }
+        });
         users.splice(i, 1);
         // Cascade JPA : les demandes et les compétences déclarées du compte disparaissent avec lui.
         db.demandes = db.demandes.filter((dm) => dm.collaborateur !== id);

@@ -21,6 +21,8 @@ public interface DemandeFormationService {
     public List<DemandeFormation> getAnnulerDemandeFormationByUser(Collaborateur user);
     public List<DemandeFormation> getEnCoursDemandeFormationByUser(Collaborateur user);
     void delete(Long id);
+    /** Libère les places des demandes validées d'un collaborateur, avant la suppression de son compte. */
+    void libererPlacesDuCollaborateur(Integer idCollaborateur);
     long getNombreDemandesValides();
     long getNombreDemandesEnCours();
     long getNombreDemandesAnnulees();
