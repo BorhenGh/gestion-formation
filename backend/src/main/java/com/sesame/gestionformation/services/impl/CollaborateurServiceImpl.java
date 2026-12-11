@@ -7,6 +7,7 @@ import com.sesame.gestionformation.dto.CollaborateurDto;
 import com.sesame.gestionformation.exception.EntityNotFoundException;
 import com.sesame.gestionformation.exception.ErrorCodes;
 import com.sesame.gestionformation.exception.InvalidEntityException;
+import com.sesame.gestionformation.model.Role;
 import com.sesame.gestionformation.model.Utilisateur;
 import com.sesame.gestionformation.services.CollaborateurService;
 import com.sesame.gestionformation.validators.CollaborateurValidator;
@@ -39,7 +40,14 @@ public class CollaborateurServiceImpl implements CollaborateurService
 
     @Override
     public Collaborateur save(Collaborateur collaborateur) {
-
+        // Création : le mot de passe est haché comme à l'inscription (il était enregistré en clair,
+        // le compte ne pouvait donc pas se connecter) et le rôle est celui du type de compte.
+        if (collaborateur.getPassword() != null && !collaborateur.getPassword().isBlank()) {
+            collaborateur.setPassword(passwordEncoder.encode(collaborateur.getPassword()));
+        }
+        if (collaborateur.getRole() == null) {
+            collaborateur.setRole(Role.Collaborateur);
+        }
         return collaborateurRepository.save(collaborateur);
     }
 
@@ -82,7 +90,10 @@ public class CollaborateurServiceImpl implements CollaborateurService
 
     Collaborateur existingCollaborateur = optionalCollaborateur.get();
 
-    Optional<Utilisateur> existingUtilisateurOptional = utilisateurRepository.findByEmail(collaborateur.getEmail());
+    // Sans email dans la demande, l'email actuel est conservé (il sert d'identifiant de connexion).
+    String email = collaborateur.getEmail() == null || collaborateur.getEmail().isBlank()
+            ? existingCollaborateur.getEmail() : collaborateur.getEmail();
+    Optional<Utilisateur> existingUtilisateurOptional = utilisateurRepository.findByEmail(email);
     if (existingUtilisateurOptional.isPresent()) {
         Utilisateur existingUtilisateur = existingUtilisateurOptional.get();
         if (!existingUtilisateur.getId_user().equals(existingCollaborateur.getId_user())) {
@@ -90,11 +101,14 @@ public class CollaborateurServiceImpl implements CollaborateurService
         }
     }
 
-    existingCollaborateur.setEmail(collaborateur.getEmail());
+    existingCollaborateur.setEmail(email);
     existingCollaborateur.setAge(collaborateur.getAge());
     existingCollaborateur.setNaissance(collaborateur.getNaissance());
     existingCollaborateur.setNom(collaborateur.getNom());
-    existingCollaborateur.setPassword(passwordEncoder.encode(collaborateur.getPassword()));
+    // Sans nouveau mot de passe, l'ancien est conservé (encode(null) provoquait une erreur 500).
+    if (collaborateur.getPassword() != null && !collaborateur.getPassword().isBlank()) {
+        existingCollaborateur.setPassword(passwordEncoder.encode(collaborateur.getPassword()));
+    }
     existingCollaborateur.setTelephone(collaborateur.getTelephone());
     existingCollaborateur.setPays(collaborateur.getPays());
     existingCollaborateur.setPrenom(collaborateur.getPrenom());

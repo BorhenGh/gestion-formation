@@ -5,6 +5,7 @@ import com.sesame.gestionformation.dao.UtilisateurRepository;
 import com.sesame.gestionformation.exception.ErrorCodes;
 import com.sesame.gestionformation.exception.InvalidEntityException;
 import com.sesame.gestionformation.model.Responsable;
+import com.sesame.gestionformation.model.Role;
 import com.sesame.gestionformation.model.Utilisateur;
 import com.sesame.gestionformation.services.ResponsableService;
 import com.sesame.gestionformation.validators.ResponsableValidator;
@@ -34,7 +35,13 @@ public class ResponsableServiceImpl implements ResponsableService {
 
     @Override
     public Responsable save(Responsable responsable) {
-
+        // Création : mot de passe haché comme à l'inscription (il était enregistré en clair) et rôle du type de compte.
+        if (responsable.getPassword() != null && !responsable.getPassword().isBlank()) {
+            responsable.setPassword(passwordEncoder.encode(responsable.getPassword()));
+        }
+        if (responsable.getRole() == null) {
+            responsable.setRole(Role.Responsable);
+        }
         return responsableRepository.save(responsable);
     }
 
@@ -71,23 +78,30 @@ public class ResponsableServiceImpl implements ResponsableService {
         }
 
         Responsable existingResponsable = optionalResponsable.get();
-        Optional<Utilisateur> existingUtilisateurOptional = utilisateurRepository.findByEmail(responsable.getEmail());
+        // Sans email dans la demande, l'email actuel est conservé (il sert d'identifiant de connexion).
+        String email = responsable.getEmail() == null || responsable.getEmail().isBlank()
+                ? existingResponsable.getEmail() : responsable.getEmail();
+        Optional<Utilisateur> existingUtilisateurOptional = utilisateurRepository.findByEmail(email);
         if (existingUtilisateurOptional.isPresent()) {
             Utilisateur existingUtilisateur = existingUtilisateurOptional.get();
             if (!existingUtilisateur.getId_user().equals(existingResponsable.getId_user())) {
                 return ResponseEntity.badRequest().body(null);
             }
         }
-        existingResponsable.setEmail(responsable.getEmail());
+        existingResponsable.setEmail(email);
         existingResponsable.setAge(responsable.getAge());
         existingResponsable.setNaissance(responsable.getNaissance());
         existingResponsable.setNom(responsable.getNom());
-        existingResponsable.setPassword(passwordEncoder.encode(responsable.getPassword()));
+        // Sans nouveau mot de passe, l'ancien est conservé (encode(null) provoquait une erreur 500).
+        if (responsable.getPassword() != null && !responsable.getPassword().isBlank()) {
+            existingResponsable.setPassword(passwordEncoder.encode(responsable.getPassword()));
+        }
         existingResponsable.setTelephone(responsable.getTelephone());
         existingResponsable.setPays(responsable.getPays());
         existingResponsable.setPrenom(responsable.getPrenom());
         existingResponsable.setPseudo(responsable.getPseudo());
 
+        existingResponsable.setGrade(responsable.getGrade());
         existingResponsable.setSpecialite(responsable.getSpecialite());
 
         Responsable updatedResponsable = responsableRepository.save(existingResponsable);

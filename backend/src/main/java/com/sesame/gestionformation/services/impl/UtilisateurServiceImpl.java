@@ -6,6 +6,7 @@ import com.sesame.gestionformation.model.Utilisateur;
 import com.sesame.gestionformation.services.UtilisateurService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,12 +19,17 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Autowired
     private UtilisateurRepository utilisateurRepository;
     @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
     public UtilisateurServiceImpl(UtilisateurRepository utilisateurRepository){
         this.utilisateurRepository=utilisateurRepository;
     }
     @Override
     public Utilisateur save(Utilisateur user) {
-
+        // Création : mot de passe haché comme à l'inscription (il était enregistré en clair).
+        if (user.getPassword() != null && !user.getPassword().isBlank()) {
+            user.setPassword(passwordEncoder.encode(user.getPassword()));
+        }
         return utilisateurRepository.save(user);
     }
 

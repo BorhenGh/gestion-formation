@@ -1,6 +1,7 @@
 package com.sesame.gestionformation.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sesame.gestionformation.token.Token;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -50,6 +51,8 @@ public   class  Utilisateur implements UserDetails {
     private String pays;
     @Column(name = "pseudo")
     private String pseudo;
+    // Accepté dans les requêtes (création, modification), jamais renvoyé dans les réponses JSON.
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "password")
     private String password;
 
