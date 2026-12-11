@@ -44,7 +44,10 @@ public class AuthenticationService {
         if (authentication != null && authentication.isAuthenticated() && authentication.getPrincipal() instanceof Utilisateur) {
             Utilisateur user = (Utilisateur) authentication.getPrincipal();
             user = repository.findById(user.getId_user().intValue()).orElse(null);
-
+            if (user == null) {
+                // Compte supprimé depuis l'émission du jeton.
+                return null;
+            }
             Hibernate.initialize(user.getTokens());
             return user;
         }
