@@ -93,7 +93,12 @@ nombreParticipantsTotal+=nombreParticipantsFormation;
             }
 
             double budgetTotal =budget;
-            planFormation.setTitre("Plan formation de sesame");
+            // Le titre reçu était ignoré. Un corps JSON ("Mon plan") arrive avec ses guillemets : on les retire.
+            String titrePlan = titre == null ? "" : titre.trim();
+            if (titrePlan.length() >= 2 && titrePlan.startsWith("\"") && titrePlan.endsWith("\"")) {
+                titrePlan = titrePlan.substring(1, titrePlan.length() - 1).trim();
+            }
+            planFormation.setTitre(titrePlan.isEmpty() ? "Plan de formation global" : titrePlan);
             planFormation.setDate_debut(new Date());
             planFormation.setNombre_formations(nombreFormations);
             planFormation.setBudget_total(budgetTotal);

@@ -5,7 +5,9 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.util.List;
 
@@ -22,9 +24,12 @@ public class Competence {
     double score;
 
 
+    // Côté inverse de Collaborateur.competences (table collaborateur_competence).
+    // Sans mappedBy, Hibernate créait une seconde table de jointure, toujours vide.
     @JsonIgnore
-    @ManyToMany
-    @JoinColumn(name = "idcollaborateur")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToMany(mappedBy = "competences")
     List<Collaborateur> collaborateurs;
 
 }

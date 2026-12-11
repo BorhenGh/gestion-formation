@@ -1,16 +1,18 @@
 package com.sesame.gestionformation.services.impl;
 
 import com.sesame.gestionformation.dao.CompetenceRepository;
-import com.sesame.gestionformation.dto.CompetenceDto;
+import com.sesame.gestionformation.exception.EntityNotFoundException;
+import com.sesame.gestionformation.exception.ErrorCodes;
+import com.sesame.gestionformation.model.Collaborateur;
 import com.sesame.gestionformation.model.Competence;
 import com.sesame.gestionformation.services.ComptenceService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -40,8 +42,9 @@ public class CompetenceServiceImpl implements ComptenceService {
 
     @Override
     public Competence updateComptence(Long id, Competence competence) {
-    Optional<Competence> existingComptence= Optional.ofNullable(competenceRepository.findById(id).orElse(null));
-    Competence competence1= existingComptence.get();
+    // Compétence inconnue : 404 (un Optional vide provoquait une erreur 500).
+    Competence competence1= competenceRepository.findById(id)
+            .orElseThrow(() -> new EntityNotFoundException("Compétence non trouvée avec l'ID : " + id, ErrorCodes.Competence_Not_Found));
     competence1.setNom(competence.getNom());
     competence1.setLien(competence.getLien());
     competence1.setScore(competence.getScore());
@@ -49,12 +52,22 @@ public class CompetenceServiceImpl implements ComptenceService {
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
     if (id == null){
         log.error("id est null");
         return;
     }
-    competenceRepository.deleteById(id);
+    competenceRepository.findById(id).ifPresent(competence -> {
+        // La compétence est d'abord retirée des collaborateurs qui la déclarent :
+        // sans cela, la clé étrangère de collaborateur_competence fait échouer la suppression.
+        if (competence.getCollaborateurs() != null) {
+            for (Collaborateur collaborateur : competence.getCollaborateurs()) {
+                collaborateur.getCompetences().remove(competence);
+            }
+        }
+        competenceRepository.delete(competence);
+    });
 
     }
 }
