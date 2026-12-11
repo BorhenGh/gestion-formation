@@ -1,14 +1,67 @@
-
-<mat-drawer-container>
-    <mat-drawer mode="side" [opened]="sideBarOpen">
-      <!-- <mat-drawer mode="side" opened="true"> -->
-      <app-sidenav></app-sidenav>
-    </mat-drawer>
-    <mat-drawer-content>
-      <app-header (toggleSidebarForMe)="sideBarToggler()"></app-header>
-  <div class="container-fluid page">
-    <div class="d-flex page__box p-3 mt-2">Home</div>
-    
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Bonjour {{ session.user?.prenom }}</h1>
+      <p>Vue d’ensemble des formations et des demandes des collaborateurs.</p>
+    </div>
+    <div class="page-actions">
+      <a mat-flat-button color="primary" routerLink="/responsable/demandes"><mat-icon svgIcon="assignment"></mat-icon>Traiter les demandes</a>
+    </div>
   </div>
-  </mat-drawer-content>
-  </mat-drawer-container>
+
+  <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+  <p class="form-error" *ngIf="error">Impossible de charger le tableau de bord. Veuillez actualiser la page.</p>
+
+  <ng-container *ngIf="!loading && !error">
+    <div class="stats five">
+      <div class="card stat">
+        <span class="stat-icon amber"><mat-icon svgIcon="schedule"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.enCours }}</div><div class="stat-label">Demandes en attente</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon green"><mat-icon svgIcon="check_circle"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.validees }}</div><div class="stat-label">Demandes validées</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon red"><mat-icon svgIcon="cancel"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.annulees }}</div><div class="stat-label">Demandes annulées</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon"><mat-icon svgIcon="school"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.formations }}</div><div class="stat-label">Formations au catalogue</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon"><mat-icon svgIcon="group"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.collaborateurs }}</div><div class="stat-label">Collaborateurs</div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card card-body">
+        <h2 class="card-title"><mat-icon svgIcon="schedule"></mat-icon>Demandes en attente</h2>
+        <app-empty *ngIf="enAttente.length === 0" icon="check_circle" text="Aucune demande en attente : tout est traité."></app-empty>
+        <ul class="simple-list" *ngIf="enAttente.length">
+          <li *ngFor="let d of enAttente">
+            <span class="avatar">{{ d.collaborateur | initials }}</span>
+            <span>
+              <strong>{{ d.collaborateur.prenom }} {{ d.collaborateur.nom }}</strong>
+              <small>{{ d.formation.titre }} · demandée le {{ d.heureFormation | dateFr }}</small>
+            </span>
+          </li>
+        </ul>
+        <a mat-button color="primary" routerLink="/responsable/demandes" *ngIf="enAttente.length">Voir toutes les demandes</a>
+      </div>
+
+      <div class="card card-body">
+        <h2 class="card-title"><mat-icon svgIcon="assessment"></mat-icon>Formations les plus demandées</h2>
+        <app-empty *ngIf="top.length === 0" icon="assessment" text="Aucune demande enregistrée pour le moment."></app-empty>
+        <ul class="bars" *ngIf="top.length">
+          <li *ngFor="let t of top">
+            <div class="bar-head"><span>{{ t.formation.titre }}</span><strong>{{ t.demandes }}</strong></div>
+            <div class="bar"><span [style.width.%]="t.percent"></span></div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </ng-container>
+</div>

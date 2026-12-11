@@ -1,0 +1,50 @@
+.note {
+  margin-top: 12px;
+}
+
+.sheet {
+  padding: 24px;
+  color: #000;
+
+  h1 {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #475569;
+  }
+
+  h2 {
+    font-size: 26px;
+    margin: 6px 0;
+  }
+
+  h3 {
+    font-size: 16px;
+    margin: 24px 0 8px;
+  }
+
+  .meta {
+    color: #475569;
+    font-size: 13px;
+    margin: 8px 0 20px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+  }
+
+  tbody th {
+    width: 55%;
+    font-weight: 500;
+    background: #f1f5f9;
+  }
+}

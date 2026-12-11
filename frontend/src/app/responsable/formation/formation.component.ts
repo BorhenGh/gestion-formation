@@ -1,80 +1,81 @@
 import { Component, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatNativeDateModule } from '@angular/material/core';
-import { MatSnackBar, MatSnackBarConfig } from '@angular/material/snack-bar';
-import { JwtHelperService } from '@auth0/angular-jwt';
-import * as alertifyjs from 'alertifyjs';
-import { HttpClient, HttpParams,HttpResponse } from '@angular/common/http';
-import { Observable,map } from 'rxjs';
-import {MatInputModule} from '@angular/material/input';
-import { FormationserviceService } from 'src/app/services/formationservice/formationservice.service';
-
+import { filter, switchMap } from 'rxjs';
 import { AddEditFormComponent } from 'src/app/add-edit-form/add-edit-form.component';
+import { Formation } from 'src/app/models/Formation';
+import { FormationService } from 'src/app/services/formation.service';
+import { ConfirmDialogComponent } from 'src/app/shared/confirm-dialog.component';
+import { apiError, labelOf } from 'src/app/shared/labels';
+import { NotifyService } from 'src/app/shared/notify.service';
 
+/** Catalogue des formations côté responsable : liste, ajout, modification, suppression. */
 @Component({
   selector: 'app-formation',
   templateUrl: './formation.component.html',
-  styleUrls: ['./formation.component.scss']
+  styleUrls: ['./formation.component.scss'],
 })
-export class FormationComponent implements OnInit  {
-  sideBarOpen = true;
+export class FormationComponent implements OnInit {
+  loading = true;
+  error = false;
+  search = '';
+  ListFormations: Formation[] = [];
 
-  sideBarToggler() {
-    this.sideBarOpen = !this.sideBarOpen;
-  }
+  constructor(private dialog: MatDialog, private service: FormationService, private notify: NotifyService) {}
+
   ngOnInit(): void {
     this.GetAllFormations();
   }
-  editmode:boolean=false;
-  ListFormations:any=[];
-  constructor(private dialog:MatDialog,private service:FormationserviceService){}
-  supprimer(id:any){
-    alertifyjs.confirm("Supprimer La formation","Voulez vous supprimer la formation?",()=>{ this.service.supprimerFormation(id).subscribe(del=>{
-     this.GetAllFormations();
-      alertifyjs.success('La Formation est supprimée avec succès');
-    })
-  
-    },function(){
-  
-    })
-   
-  }
-  OpenDialog(enteranimation:any,exitanimation:any,id:any){
-    this.dialog.open(AddEditFormComponent,{
-         enterAnimationDuration:enteranimation,
-         exitAnimationDuration:exitanimation,
-         width: '700px',
-         data:{
-          idformation:id,
-           editmo:this.editmode,
-   
-         }
-         
-         
-         
-         
-         
-       })
-   
-     }
-     update(id:any){
-      this.editmode=true;
-     this.OpenDialog('1000ms','600ms',id)
-     this.GetAllFormations();
-     
-  
-    }
 
-  add(){
-    this.editmode=false;
-    this.OpenDialog('1000ms','600ms','')
-   this.GetAllFormations();
-
-  }
-  GetAllFormations(){
-    this.service.getAllFormation().subscribe(reps=>{
-this.ListFormations=reps
-    })
+  get filtered(): Formation[] {
+    const q = this.search.trim().toLowerCase();
+    if (!q) { return this.ListFormations; }
+    return this.ListFormations.filter((f) =>
+      [f.titre, f.description, labelOf('specialite', f.specialite), labelOf('niveau', f.niveau)].some((v) => (v || '').toLowerCase().includes(q)));
   }
 
+  add(): void {
+    this.OpenDialog(null);
+  }
+
+  update(formation: Formation): void {
+    this.OpenDialog(formation);
+  }
+
+  supprimer(formation: Formation): void {
+    ConfirmDialogComponent.open(this.dialog, {
+      title: 'Supprimer la formation',
+      message: `Voulez-vous supprimer « ${formation.titre} » ? Les demandes liées à cette formation seront supprimées aussi.`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    }).pipe(filter(Boolean), switchMap(() => this.service.delete(formation.idformation))).subscribe({
+      next: () => {
+        this.notify.success('La formation a été supprimée.');
+        this.GetAllFormations();
+      },
+      error: (err) => this.notify.error(apiError(err, 'La suppression a échoué.')),
+    });
+  }
+
+  OpenDialog(formation: Formation | null): void {
+    this.dialog
+      .open(AddEditFormComponent, { width: '720px', maxWidth: '96vw', autoFocus: false, data: { formation } })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) { this.GetAllFormations(); }
+      });
+  }
+
+  GetAllFormations(): void {
+    this.service.getAll().subscribe({
+      next: (reps) => {
+        this.ListFormations = reps;
+        this.loading = false;
+        this.error = false;
+      },
+      error: () => {
+        this.loading = false;
+        this.error = true;
+      },
+    });
+  }
 }

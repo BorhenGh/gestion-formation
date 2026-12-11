@@ -1,0 +1,78 @@
+<div class="page no-print">
+  <div class="page-header">
+    <div>
+      <h1>Plans de formation</h1>
+      <p>Un plan global résume le catalogue : nombre de formations, participants inscrits et budget.</p>
+    </div>
+    <div class="page-actions">
+      <button mat-flat-button color="primary" type="button" (click)="generer()"><mat-icon svgIcon="add"></mat-icon>Générer le plan global</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+    <p class="form-error card-body" *ngIf="error">Impossible de charger les plans. Veuillez actualiser la page.</p>
+
+    <ng-container *ngIf="!loading && !error">
+      <app-empty *ngIf="plans.length === 0" icon="assessment" text="Aucun plan de formation pour le moment.">
+        <button mat-stroked-button color="primary" type="button" (click)="generer()">Générer le premier plan</button>
+      </app-empty>
+
+      <table class="data-table" *ngIf="plans.length">
+        <thead>
+          <tr>
+            <th>Plan</th>
+            <th>Généré le</th>
+            <th class="num">Formations</th>
+            <th class="num">Participants</th>
+            <th class="num">Coût cumulé</th>
+            <th class="num">Budget</th>
+            <th class="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of plans">
+            <td class="main"><span class="strong">{{ p.titre }}</span></td>
+            <td data-label="Généré le" class="nowrap">{{ p.date_debut | dateFr }}</td>
+            <td data-label="Formations" class="num">{{ p.nombre_formations }}</td>
+            <td data-label="Participants" class="num">{{ p.nombre_participants }}</td>
+            <td data-label="Coût cumulé" class="num">{{ p.cout | dinars }}</td>
+            <td data-label="Budget" class="num"><strong>{{ p.budget_total | dinars }}</strong></td>
+            <td class="actions">
+              <button mat-stroked-button type="button" matTooltip="Imprimer ou enregistrer en PDF" [attr.aria-label]="'Imprimer ou enregistrer en PDF ' + p.titre" (click)="imprimer(p)"><mat-icon svgIcon="print"></mat-icon>PDF</button>
+              <button mat-stroked-button class="compact" color="warn" type="button" matTooltip="Supprimer" [attr.aria-label]="'Supprimer ' + p.titre" (click)="supprimer(p)"><mat-icon svgIcon="delete"></mat-icon><span class="btn-label">Supprimer</span></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ng-container>
+  </div>
+  <p class="form-hint note">Budget = somme, pour chaque formation, du coût par participant × nombre de participants inscrits. Le bouton « PDF » ouvre l’impression du navigateur : choisissez « Enregistrer au format PDF ».</p>
+</div>
+
+<!-- Zone visible uniquement à l'impression (ou dans le PDF) -->
+<section class="print-only sheet" *ngIf="printed as p">
+  <h1>Plan de formation</h1>
+  <h2>{{ p.titre }}</h2>
+  <p class="meta">Généré le {{ p.date_debut | dateFr }} · imprimé le {{ today | dateFr }}</p>
+  <table>
+    <tbody>
+      <tr><th>Nombre de formations</th><td>{{ p.nombre_formations }}</td></tr>
+      <tr><th>Participants inscrits</th><td>{{ p.nombre_participants }}</td></tr>
+      <tr><th>Coût cumulé des formations</th><td>{{ p.cout | dinars }}</td></tr>
+      <tr><th>Budget total</th><td><strong>{{ p.budget_total | dinars }}</strong></td></tr>
+    </tbody>
+  </table>
+  <ng-container *ngIf="p.formation?.length">
+    <h3>Formations du plan</h3>
+    <table>
+      <thead><tr><th>Formation</th><th>Date</th><th>Coût</th><th>Inscrits</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let f of p.formation">
+          <td>{{ f.titre }}</td><td>{{ f.date_formation | dateFr }}</td><td>{{ f.cout | dinars }}</td><td>{{ f.nbre_places }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </ng-container>
+  <p class="meta">Budget total = somme, pour chaque formation, du coût par participant × nombre de participants inscrits.</p>
+</section>

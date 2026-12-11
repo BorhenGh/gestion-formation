@@ -1,105 +1,93 @@
-import * as alertifyjs from 'alertifyjs';
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject } from '@angular/core';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { FormationserviceService } from 'src/app/services/formationservice/formationservice.service';
-import { formatDate } from '@angular/common';
+import { Formation } from 'src/app/models/Formation';
+import { FormationService } from 'src/app/services/formation.service';
+import { NIVEAUX, SPECIALITES, apiError, timeToIso, toDateInput, toTimeInput } from 'src/app/shared/labels';
+import { NotifyService } from 'src/app/shared/notify.service';
 
+/** Fenêtre d'ajout ou de modification d'une formation. */
 @Component({
   selector: 'app-add-edit-form',
   templateUrl: './add-edit-form.component.html',
-  styleUrls: ['./add-edit-form.component.scss']
+  styleUrls: ['./add-edit-form.component.scss'],
 })
-export class AddEditFormComponent implements OnInit {
-  editmode: boolean = false;
-  editdata: any;
-  respdata: any;
-  ListFormations: any = [];
+export class AddEditFormComponent {
+  readonly niveaux = NIVEAUX;
+  readonly specialites = SPECIALITES;
+  readonly editdata: Formation | null;
+  readonly editmode: boolean;
+  saving = false;
+  error = '';
 
   Reactiveform = new FormGroup({
-    idformation: new FormControl({ value: 0, disabled: true }),
-    titre: new FormControl("", Validators.required),
-    description: new FormControl("", Validators.required),
-    niveau: new FormControl("", Validators.required),
-    specialite: new FormControl("", Validators.required),
-    date_formation: new FormControl(new Date()),
-    heure_formation: new FormControl("", Validators.required),
-
-    cout: new FormControl("", Validators.required),
-    quota_max: new FormControl("", Validators.required),
-    nbre_places: new FormControl("", Validators.required),
+    titre: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(120)] }),
+    description: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(255)] }),
+    niveau: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    specialite: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    date_formation: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    heure_formation: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    lien: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^(https?:\/\/\S+)?$/i), Validators.maxLength(255)] }),
+    cout: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
+    quota_max: new FormControl<number | null>(null, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]),
   });
 
   constructor(
-    private service: FormationserviceService,
-    @Inject(MAT_DIALOG_DATA) public d: any,
-    public dialogRef: MatDialogRef<AddEditFormComponent>
-  ) {}
-
-  ngOnInit(): void {
-    this.editmode = this.d.editmo;
-    this.GetAllFormations();
-
-    if (this.d.idformation != null && this.d.idformation !== '') {
-      this.service.getFormationById(this.d.idformation).subscribe(response => {
-        this.editdata = response;
-        console.log(this.editdata);
-        this.Reactiveform.setValue({
-          idformation: this.editdata.idformation,
-          titre: this.editdata.titre,
-          description: this.editdata.description,
-          niveau: this.editdata.niveau,
-          specialite: this.editdata.specialite,
-          date_formation: this.editdata.date_formation,
-          heure_formation: this.editdata.heure_formation,
-          cout: this.editdata.cout,
-          quota_max: this.editdata.quota_max,
-          nbre_places: this.editdata.nbre_places
-        });
+    private service: FormationService,
+    private notify: NotifyService,
+    @Inject(MAT_DIALOG_DATA) data: { formation: Formation | null },
+    public dialogRef: MatDialogRef<AddEditFormComponent>,
+  ) {
+    this.editdata = data.formation;
+    this.editmode = !!data.formation;
+    if (this.editdata) {
+      const f = this.editdata;
+      this.Reactiveform.setValue({
+        titre: f.titre ?? '',
+        description: f.description ?? '',
+        niveau: f.niveau ?? '',
+        specialite: f.specialite ?? '',
+        date_formation: toDateInput(f.date_formation),
+        heure_formation: toTimeInput(f.heure_formation),
+        lien: f.lien ?? '',
+        cout: f.cout,
+        quota_max: f.quota_max,
       });
+      // On ne peut pas descendre la capacité sous le nombre de places déjà attribuées.
+      this.Reactiveform.controls.quota_max.addValidators(Validators.min(Math.max(1, f.nbre_places)));
     }
   }
 
-  getReservFormData() {
-    if (this.Reactiveform.valid) {
-      const editid = this.Reactiveform.getRawValue().idformation;
-      console.log(editid);
-      if (editid != null && this.editmode) {
-        this.updateFormation();
-      } else {
-        this.addFormation();
-      }
-    } else {
-      alertifyjs.error("Merci d'entrer des données valides pour La Formation");
+  getReservFormData(): void {
+    this.error = '';
+    if (this.Reactiveform.invalid) {
+      this.Reactiveform.markAllAsTouched();
+      return;
     }
-  }
-
-  addFormation() {
-    this.service.saveFormation(this.Reactiveform.value).subscribe(result => {
-      this.respdata = result;
-      if (this.respdata) {
-        this.dialogRef.close();
-        alertifyjs.success('Bravo! Les coordonnées de formation sont enregistrées avec succès');
-      }
-      location.reload();
-    });
-  }
-
-  updateFormation() {
-    const editid = this.Reactiveform.getRawValue().idformation;
-    this.service.UpdateFormation(editid, this.Reactiveform.value).subscribe(result => {
-      this.respdata = result;
-      if (this.respdata) {
-        this.dialogRef.close();
-        alertifyjs.success('Bravo! Les coordonnées de Formation sont enregistrées avec succès');
-      }
-      location.reload();
-    });
-  }
-
-  GetAllFormations() {
-    this.service.getAllFormation().subscribe(reps => {
-      this.ListFormations = reps;
+    const v = this.Reactiveform.getRawValue();
+    const body: Partial<Formation> = {
+      titre: v.titre.trim(),
+      description: v.description.trim(),
+      niveau: v.niveau,
+      specialite: v.specialite,
+      date_formation: v.date_formation,
+      heure_formation: timeToIso(v.heure_formation) ?? undefined,
+      lien: v.lien.trim() || null,
+      cout: Number(v.cout),
+      quota_max: Number(v.quota_max),
+      nbre_places: this.editdata ? this.editdata.nbre_places : 0,
+    };
+    this.saving = true;
+    const request = this.editdata ? this.service.update(this.editdata.idformation, body) : this.service.create(body);
+    request.subscribe({
+      next: () => {
+        this.notify.success(this.editmode ? 'La formation a été modifiée.' : 'La formation a été ajoutée.');
+        this.dialogRef.close(true);
+      },
+      error: (err) => {
+        this.saving = false;
+        this.error = apiError(err, 'L’enregistrement a échoué. Vérifiez les données saisies.');
+      },
     });
   }
 }

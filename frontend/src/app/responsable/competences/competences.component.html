@@ -1,0 +1,57 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Compétences</h1>
+      <p>Le référentiel dans lequel les collaborateurs choisissent leurs compétences.</p>
+    </div>
+    <div class="page-actions">
+      <button mat-flat-button color="primary" type="button" (click)="edit(null)"><mat-icon svgIcon="add"></mat-icon>Ajouter une compétence</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <label class="search">
+        <mat-icon svgIcon="search"></mat-icon>
+        <input type="search" [(ngModel)]="search" placeholder="Rechercher une compétence…" aria-label="Rechercher une compétence" />
+      </label>
+      <span class="count" *ngIf="!loading && !error">{{ filtered.length }} compétence{{ filtered.length > 1 ? 's' : '' }}</span>
+    </div>
+
+    <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+    <p class="form-error card-body" *ngIf="error">Impossible de charger les compétences. Veuillez actualiser la page.</p>
+
+    <ng-container *ngIf="!loading && !error">
+      <app-empty *ngIf="competences.length === 0" icon="star" text="Aucune compétence dans le référentiel.">
+        <button mat-stroked-button color="primary" type="button" (click)="edit(null)">Ajouter la première compétence</button>
+      </app-empty>
+      <app-empty *ngIf="competences.length > 0 && filtered.length === 0" icon="search" text="Aucune compétence ne correspond à votre recherche."></app-empty>
+
+      <table class="data-table" *ngIf="filtered.length">
+        <thead>
+          <tr>
+            <th>Compétence</th>
+            <th>Score</th>
+            <th>Ressource</th>
+            <th class="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of filtered">
+            <td class="main"><span class="strong">{{ c.nom }}</span></td>
+            <td data-label="Score"><span class="badge badge-info">{{ c.score | number:'1.0-1' }} / 100</span></td>
+            <td data-label="Ressource">
+              <a *ngIf="c.lien" [href]="c.lien" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>
+              <span class="muted" *ngIf="!c.lien">—</span>
+            </td>
+            <td class="actions">
+              <button mat-stroked-button type="button" (click)="collaborateurs(c)"><mat-icon svgIcon="group"></mat-icon>Collaborateurs</button>
+              <button mat-stroked-button class="compact" type="button" matTooltip="Modifier" [attr.aria-label]="'Modifier ' + c.nom" (click)="edit(c)"><mat-icon svgIcon="edit"></mat-icon><span class="btn-label">Modifier</span></button>
+              <button mat-stroked-button class="compact" color="warn" type="button" matTooltip="Supprimer" [attr.aria-label]="'Supprimer ' + c.nom" (click)="supprimer(c)"><mat-icon svgIcon="delete"></mat-icon><span class="btn-label">Supprimer</span></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ng-container>
+  </div>
+</div>

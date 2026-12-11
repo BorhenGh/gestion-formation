@@ -1,49 +1,64 @@
-<mat-drawer-container>
-  <mat-drawer mode="side" [opened]="sideBarOpen">
-    <app-sidenav></app-sidenav>
-  </mat-drawer>
-  <mat-drawer-content>
-    <app-header (toggleSidebarForMe)="sideBarToggler()"></app-header>
-    <div class="container-fluid">
-      <div class="d-flex page__box p-3 mt-2" style="color: azure">Liste des formations</div>
-    
-       
-          <!-- Contenu de la colonne 2 -->
-          <div class="example-button-row">
-            <br><br>
-            <button (click)="add()" id="clbbb" mat-raised-button color="primary">Ajouter</button>
-          </div>
-          <br><br>
-          <table class="table table-striped">
-            <thead>
-              <tr>
-                <th>Id Formation</th>
-                <th>Titre</th>
-                <th>Description</th>
-                <th>Niveau</th>
-                <th>Specialite</th>
-                <th>Date_formation</th>
-                <th>Heure_formation</th>
-                <th>Options</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let dataitem of ListFormations">
-                <td>{{dataitem.idformation}}</td>
-                <td>{{dataitem.titre}}</td>
-                <td>{{dataitem.description}}</td>
-                <td>{{dataitem.niveau}}</td>
-                <td>{{dataitem.specialite}}</td>
-                <td>{{dataitem.date_formation}}</td>
-                <td>{{dataitem.heure_formation}}</td>
-                <td>
-                  <button type="button" class="btn btn-warning" (click)="update(dataitem.idformation)">Modifier</button><br><br>
-                  <button type="button" class="btn btn-danger" (click)="supprimer(dataitem.idformation)">Supprimer</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-   
-  </mat-drawer-content>
-</mat-drawer-container>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Formations</h1>
+      <p>Gérez le catalogue proposé aux collaborateurs.</p>
+    </div>
+    <div class="page-actions">
+      <button mat-flat-button color="primary" type="button" (click)="add()"><mat-icon svgIcon="add"></mat-icon>Ajouter une formation</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <label class="search">
+        <mat-icon svgIcon="search"></mat-icon>
+        <input type="search" [(ngModel)]="search" placeholder="Rechercher une formation…" aria-label="Rechercher une formation" />
+      </label>
+      <span class="count" *ngIf="!loading && !error">{{ filtered.length }} formation{{ filtered.length > 1 ? 's' : '' }}</span>
+    </div>
+
+    <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+    <p class="form-error card-body" *ngIf="error">Impossible de charger les formations. Veuillez actualiser la page.</p>
+
+    <ng-container *ngIf="!loading && !error">
+      <app-empty *ngIf="ListFormations.length === 0" icon="school" text="Aucune formation pour le moment.">
+        <button mat-stroked-button color="primary" type="button" (click)="add()">Ajouter la première formation</button>
+      </app-empty>
+      <app-empty *ngIf="ListFormations.length > 0 && filtered.length === 0" icon="search" text="Aucune formation ne correspond à votre recherche."></app-empty>
+
+      <table class="data-table" *ngIf="filtered.length">
+        <thead>
+          <tr>
+            <th>Formation</th>
+            <th>Niveau</th>
+            <th>Spécialité</th>
+            <th>Date</th>
+            <th class="num">Coût</th>
+            <th class="num">Inscrits</th>
+            <th class="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let f of filtered">
+            <td class="main">
+              <span class="strong">{{ f.titre }}</span>
+              <span class="sub">{{ f.description }}</span>
+            </td>
+            <td data-label="Niveau">{{ f.niveau | label:'niveau' }}</td>
+            <td data-label="Spécialité">{{ f.specialite | label:'specialite' }}</td>
+            <td data-label="Date" class="nowrap"><span>{{ f.date_formation | dateFr }} <span class="sub">{{ f.heure_formation | heure }}</span></span></td>
+            <td data-label="Coût" class="num">{{ f.cout | dinars }}</td>
+            <td data-label="Inscrits" class="num">
+              <span class="badge" [ngClass]="f.nbre_places >= f.quota_max ? 'badge-Annuler' : 'badge-neutral'">{{ f.nbre_places }} / {{ f.quota_max }}</span>
+            </td>
+            <td class="actions">
+              <button mat-stroked-button class="compact" type="button" matTooltip="Modifier" (click)="update(f)" [attr.aria-label]="'Modifier ' + f.titre"><mat-icon svgIcon="edit"></mat-icon><span class="btn-label">Modifier</span></button>
+              <button mat-stroked-button class="compact" color="warn" type="button" matTooltip="Supprimer" (click)="supprimer(f)" [attr.aria-label]="'Supprimer ' + f.titre"><mat-icon svgIcon="delete"></mat-icon><span class="btn-label">Supprimer</span></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ng-container>
+  </div>
+</div>
