@@ -1,0 +1,50 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Bonjour {{ session.user?.prenom }}</h1>
+      <p>Gérez les comptes de la plateforme.</p>
+    </div>
+    <div class="page-actions">
+      <a mat-flat-button color="primary" routerLink="/admin/utilisateurs"><mat-icon svgIcon="group"></mat-icon>Gérer les utilisateurs</a>
+    </div>
+  </div>
+
+  <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+  <p class="form-error" *ngIf="error">Impossible de charger le tableau de bord. Veuillez actualiser la page.</p>
+
+  <ng-container *ngIf="!loading && !error">
+    <div class="stats">
+      <div class="card stat">
+        <span class="stat-icon"><mat-icon svgIcon="group"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Comptes au total</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon green"><mat-icon svgIcon="person"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.collaborateurs }}</div><div class="stat-label">Collaborateurs</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon amber"><mat-icon svgIcon="school"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.responsables }}</div><div class="stat-label">Responsables</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon red"><mat-icon svgIcon="admin"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.admins }}</div><div class="stat-label">Administrateurs</div></div>
+      </div>
+    </div>
+
+    <div class="card card-body">
+      <h2 class="card-title"><mat-icon svgIcon="person"></mat-icon>Derniers comptes créés</h2>
+      <app-empty *ngIf="derniers.length === 0" icon="group" text="Aucun compte pour le moment."></app-empty>
+      <ul class="simple-list" *ngIf="derniers.length">
+        <li *ngFor="let u of derniers">
+          <span class="avatar">{{ u | initials }}</span>
+          <span>
+            <strong>{{ u.prenom }} {{ u.nom }}</strong>
+            <small>{{ u.email }}</small>
+          </span>
+          <span class="badge" [ngClass]="'badge-' + u.role">{{ u.role | label:'role' }}</span>
+        </li>
+      </ul>
+    </div>
+  </ng-container>
+</div>

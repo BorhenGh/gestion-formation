@@ -1,0 +1,62 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Utilisateurs</h1>
+      <p>Créez les comptes et tenez à jour les informations des collaborateurs et des responsables.</p>
+    </div>
+    <div class="page-actions">
+      <button mat-flat-button color="primary" type="button" (click)="edit(null)"><mat-icon svgIcon="add"></mat-icon>Ajouter un utilisateur</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <label class="search">
+        <mat-icon svgIcon="search"></mat-icon>
+        <input type="search" [(ngModel)]="search" placeholder="Rechercher par nom ou email…" aria-label="Rechercher un utilisateur" />
+      </label>
+      <div class="filters" role="group" aria-label="Filtrer par rôle">
+        <button type="button" class="chip" *ngFor="let r of roles" [class.active]="role === r.value" (click)="role = r.value">{{ r.label }}</button>
+      </div>
+      <span class="count" *ngIf="!loading && !error">{{ filtered.length }} compte{{ filtered.length > 1 ? 's' : '' }}</span>
+    </div>
+
+    <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+    <p class="form-error card-body" *ngIf="error">Impossible de charger les utilisateurs. Veuillez actualiser la page.</p>
+
+    <ng-container *ngIf="!loading && !error">
+      <app-empty *ngIf="utilisateurs.length === 0" icon="group" text="Aucun utilisateur pour le moment."></app-empty>
+      <app-empty *ngIf="utilisateurs.length > 0 && filtered.length === 0" icon="search" text="Aucun utilisateur ne correspond à vos critères."></app-empty>
+
+      <table class="data-table" *ngIf="filtered.length">
+        <thead>
+          <tr>
+            <th>Utilisateur</th>
+            <th>Rôle</th>
+            <th>Téléphone</th>
+            <th>Pays</th>
+            <th class="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let u of filtered">
+            <td class="main">
+              <span class="strong">{{ u.prenom }} {{ u.nom }}</span>
+              <span class="sub">{{ u.email }}</span>
+            </td>
+            <td data-label="Rôle"><span class="badge" [ngClass]="'badge-' + u.role">{{ u.role | label:'role' }}</span></td>
+            <td data-label="Téléphone" class="nowrap">{{ u.telephone ? u.telephone : '—' }}</td>
+            <td data-label="Pays">{{ u.pays || '—' }}</td>
+            <td class="actions">
+              <span class="muted" *ngIf="u.id_user === session.user?.id_user">Votre compte</span>
+              <ng-container *ngIf="u.id_user !== session.user?.id_user">
+                <button mat-stroked-button class="compact" type="button" *ngIf="u.role !== Role.Admin" matTooltip="Modifier" [attr.aria-label]="'Modifier le compte de ' + u.prenom + ' ' + u.nom" (click)="edit(u)"><mat-icon svgIcon="edit"></mat-icon><span class="btn-label">Modifier</span></button>
+                <button mat-stroked-button class="compact" color="warn" type="button" matTooltip="Supprimer" [attr.aria-label]="'Supprimer le compte de ' + u.prenom + ' ' + u.nom" (click)="supprimer(u)"><mat-icon svgIcon="delete"></mat-icon><span class="btn-label">Supprimer</span></button>
+              </ng-container>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ng-container>
+  </div>
+</div>
