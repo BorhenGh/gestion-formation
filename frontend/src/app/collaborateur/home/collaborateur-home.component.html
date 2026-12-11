@@ -1,0 +1,52 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Bonjour {{ session.user?.prenom }}</h1>
+      <p>Suivez vos demandes et préparez vos prochaines formations.</p>
+    </div>
+    <div class="page-actions">
+      <a mat-flat-button color="primary" routerLink="/collaborateur/formations"><mat-icon svgIcon="school"></mat-icon>Voir le catalogue</a>
+    </div>
+  </div>
+
+  <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+  <p class="form-error" *ngIf="error">Impossible de charger le tableau de bord. Veuillez actualiser la page.</p>
+
+  <ng-container *ngIf="!loading && !error">
+    <div class="stats">
+      <div class="card stat">
+        <span class="stat-icon amber"><mat-icon svgIcon="schedule"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.enCours }}</div><div class="stat-label">Demandes en attente</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon green"><mat-icon svgIcon="check_circle"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.validees }}</div><div class="stat-label">Demandes validées</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon red"><mat-icon svgIcon="cancel"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.annulees }}</div><div class="stat-label">Demandes annulées</div></div>
+      </div>
+      <div class="card stat">
+        <span class="stat-icon"><mat-icon svgIcon="star"></mat-icon></span>
+        <div><div class="stat-value">{{ stats.competences }}</div><div class="stat-label">Compétences déclarées</div></div>
+      </div>
+    </div>
+
+    <div class="card card-body">
+      <h2 class="card-title"><mat-icon svgIcon="event"></mat-icon>Mes prochaines formations</h2>
+      <app-empty *ngIf="prochaines.length === 0" icon="event" text="Aucune formation validée à venir.">
+        <a mat-stroked-button color="primary" routerLink="/collaborateur/formations">Demander une formation</a>
+      </app-empty>
+      <ul class="simple-list" *ngIf="prochaines.length">
+        <li *ngFor="let d of prochaines">
+          <mat-icon svgIcon="school"></mat-icon>
+          <span>
+            <strong>{{ d.formation.titre }}</strong>
+            <small>{{ d.formation.date_formation | dateFr }} à {{ d.formation.heure_formation | heure }} · {{ d.formation.specialite | label:'specialite' }}</small>
+          </span>
+          <a *ngIf="d.formation.lien" mat-button color="primary" [href]="d.formation.lien" target="_blank" rel="noopener noreferrer">Lien</a>
+        </li>
+      </ul>
+    </div>
+  </ng-container>
+</div>

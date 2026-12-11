@@ -1,0 +1,20 @@
+.add {
+  margin-bottom: 16px;
+}
+
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+
+  mat-form-field {
+    flex: 1 1 240px;
+    max-width: 420px;
+  }
+
+  button {
+    height: 52px;
+    margin-top: 4px;
+  }
+}

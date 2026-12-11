@@ -1,0 +1,59 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Mes demandes</h1>
+      <p>Le responsable valide ou annule chaque demande.</p>
+    </div>
+    <div class="page-actions">
+      <a mat-flat-button color="primary" routerLink="/collaborateur/formations"><mat-icon svgIcon="add"></mat-icon>Nouvelle demande</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filtrer par état">
+        <button type="button" class="chip" *ngFor="let f of filtres" [class.active]="filtre === f.value" (click)="filtre = f.value">{{ f.label }}</button>
+      </div>
+      <span class="count" *ngIf="!loading && !error">{{ filtered.length }} demande{{ filtered.length > 1 ? 's' : '' }}</span>
+    </div>
+
+    <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+    <p class="form-error card-body" *ngIf="error">Impossible de charger vos demandes. Veuillez actualiser la page.</p>
+
+    <ng-container *ngIf="!loading && !error">
+      <app-empty *ngIf="demandes.length === 0" icon="assignment" text="Vous n’avez encore demandé aucune formation.">
+        <a mat-stroked-button color="primary" routerLink="/collaborateur/formations">Parcourir le catalogue</a>
+      </app-empty>
+      <app-empty *ngIf="demandes.length > 0 && filtered.length === 0" icon="assignment" text="Aucune demande dans cette liste."></app-empty>
+
+      <table class="data-table" *ngIf="filtered.length">
+        <thead>
+          <tr>
+            <th>Formation</th>
+            <th>Date</th>
+            <th>Demandée le</th>
+            <th>État</th>
+            <th class="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of filtered">
+            <td class="main">
+              <span class="strong">{{ d.formation.titre }}</span>
+              <span class="sub">{{ d.formation.specialite | label:'specialite' }} · {{ d.formation.niveau | label:'niveau' }}</span>
+            </td>
+            <td data-label="Date" class="nowrap">{{ d.formation.date_formation | dateFr }} à {{ d.formation.heure_formation | heure }}</td>
+            <td data-label="Demandée le" class="nowrap">{{ d.heureFormation | dateFr }}</td>
+            <td data-label="État"><span class="badge" [ngClass]="'badge-' + d.etat">{{ d.etat | label:'etat' }}</span></td>
+            <td class="actions">
+              <button mat-stroked-button color="warn" type="button" *ngIf="d.etat !== 'Annuler'" [disabled]="busyId === d.iddemande" (click)="annuler(d)">
+                <mat-icon svgIcon="close"></mat-icon>Annuler
+              </button>
+              <span class="muted" *ngIf="d.etat === 'Annuler'">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ng-container>
+  </div>
+</div>

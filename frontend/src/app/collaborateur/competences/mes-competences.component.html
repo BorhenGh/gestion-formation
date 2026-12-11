@@ -1,0 +1,54 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Mes compétences</h1>
+      <p>Déclarez vos compétences à partir du référentiel tenu par le responsable.</p>
+    </div>
+  </div>
+
+  <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+  <p class="form-error" *ngIf="error">Impossible de charger vos compétences. Veuillez actualiser la page.</p>
+
+  <ng-container *ngIf="!loading && !error">
+    <div class="card card-body add">
+      <h2 class="card-title"><mat-icon svgIcon="add"></mat-icon>Ajouter une compétence</h2>
+      <p class="muted" *ngIf="disponibles.length === 0">Vous avez déjà ajouté toutes les compétences du référentiel.</p>
+      <div class="add-row" *ngIf="disponibles.length">
+        <mat-form-field appearance="outline">
+          <mat-label>Compétence</mat-label>
+          <mat-select [(ngModel)]="selected">
+            <mat-option *ngFor="let c of disponibles" [value]="c.id">{{ c.nom }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button color="primary" type="button" [disabled]="selected === null || busy" (click)="ajouter()">Ajouter à mon profil</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <app-empty *ngIf="mine.length === 0" icon="star" text="Vous n’avez pas encore déclaré de compétence."></app-empty>
+      <table class="data-table" *ngIf="mine.length">
+        <thead>
+          <tr>
+            <th>Compétence</th>
+            <th>Score</th>
+            <th>Ressource</th>
+            <th class="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of mine">
+            <td class="main"><span class="strong">{{ c.nom }}</span></td>
+            <td data-label="Score"><span class="badge badge-info">{{ c.score | number:'1.0-1' }} / 100</span></td>
+            <td data-label="Ressource">
+              <a *ngIf="c.lien" [href]="c.lien" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>
+              <span class="muted" *ngIf="!c.lien">—</span>
+            </td>
+            <td class="actions">
+              <button mat-stroked-button color="warn" type="button" (click)="retirer(c)"><mat-icon svgIcon="delete"></mat-icon>Retirer</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</div>
