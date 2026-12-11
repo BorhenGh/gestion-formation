@@ -14,6 +14,11 @@ export class UtilisateurService {
     return this.http.get<Utilisateur[]>(`${API_URL}/utilisateurs/All`);
   }
 
+  /** GET /user/email/{email} : sert à retrouver l'identifiant d'un compte qui vient d'être créé par /register. */
+  getByEmail(email: string): Observable<Utilisateur> {
+    return this.http.get<Utilisateur>(`${API_URL}/user/email/${encodeURIComponent(email)}`);
+  }
+
   getCollaborateurs(): Observable<Utilisateur[]> {
     return this.http.get<Utilisateur[]>(`${API_URL}/collaborateur/All`);
   }

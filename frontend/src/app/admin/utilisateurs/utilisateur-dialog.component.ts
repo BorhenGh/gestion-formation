@@ -2,7 +2,7 @@ import { Component, Inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { RegisterRequest } from 'src/app/models/register-request';
 import { Role } from 'src/app/models/role';
 import { Utilisateur } from 'src/app/models/utilisateur';
@@ -15,6 +15,9 @@ import { NotifyService } from 'src/app/shared/notify.service';
  * Création (POST /api/v1/auth/register) ou modification (PUT collaborateur / responsable) d'un compte.
  * À la création, seuls les champs lus par le backend sont demandés ; téléphone, pays et pseudo
  * se complètent ensuite avec « Modifier ».
+ * /register enregistre la date de naissance d'un collaborateur, mais seulement l'âge d'un responsable ou
+ * d'un administrateur : la date d'un responsable est donc complétée par PUT /responsable/update/{id}, et
+ * pour un administrateur (aucune route de modification) le formulaire demande l'âge.
  */
 @Component({
   selector: 'app-utilisateur-dialog',
@@ -37,6 +40,7 @@ export class UtilisateurDialogComponent {
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.minLength(8)] }),
     naissance: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    age: new FormControl<number | null>(null),
     telephone: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d{8}$/)] }),
     pays: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(60)] }),
     pseudo: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(40)] }),
@@ -76,7 +80,17 @@ export class UtilisateurDialogComponent {
       this.form.controls.naissance.updateValueAndValidity();
     } else {
       this.form.controls.password.addValidators(Validators.required);
+      this.form.controls.role.valueChanges.subscribe((role) => this.requireBirthOrAge(role));
     }
+  }
+
+  /** Création : date de naissance pour un collaborateur ou un responsable, âge pour un administrateur. */
+  private requireBirthOrAge(role: Role): void {
+    const { naissance, age } = this.form.controls;
+    naissance.setValidators(role === Role.Admin ? [] : [Validators.required]);
+    age.setValidators(role === Role.Admin ? [Validators.required, Validators.min(18), Validators.max(99), Validators.pattern(/^\d+$/)] : []);
+    naissance.updateValueAndValidity();
+    age.updateValueAndValidity();
   }
 
   get role(): Role { return this.form.controls.role.value; }
@@ -113,17 +127,39 @@ export class UtilisateurDialogComponent {
       email: v.email.trim(),
       password: v.password,
       role: v.role,
-      age: ageFrom(v.naissance) ?? 0,
-      naissance: v.naissance || null,
     };
+    if (v.role === Role.Admin) {
+      request.age = Number(v.age);
+      return this.auth.createAccount(request);
+    }
+    request.age = ageFrom(v.naissance) ?? 0;
+    request.naissance = v.naissance || null;
     if (v.role === Role.Collaborateur) {
       request.diplome = v.diplome.trim();
       request.niveau = v.niveau;
-    } else if (v.role === Role.Responsable) {
-      request.grade = v.grade.trim();
-      request.specialite = v.specialite;
+      return this.auth.createAccount(request);
     }
-    return this.auth.createAccount(request);
+    request.grade = v.grade.trim();
+    request.specialite = v.specialite;
+    // Responsable : /register ne garde que l'âge, la date de naissance est ajoutée avec la route de modification.
+    const complete = this.service.getByEmail(request.email).pipe(
+      switchMap((created) => this.service.update(created, {
+        prenom: request.firstname,
+        nom: request.lastname,
+        email: request.email,
+        naissance: request.naissance,
+        age: request.age,
+        telephone: 0,
+        pays: null,
+        pseudo: null,
+        grade: request.grade || null,
+        specialite: request.specialite || null,
+      })),
+      map(() => undefined),
+      // Le compte est déjà créé : si ce complément échoue, la date se saisit ensuite avec « Modifier ».
+      catchError(() => of(undefined)),
+    );
+    return this.auth.createAccount(request).pipe(switchMap(() => complete));
   }
 
   private update(u: Utilisateur): Observable<void> {

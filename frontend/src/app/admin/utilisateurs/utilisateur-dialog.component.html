@@ -33,10 +33,16 @@
         <mat-error *ngIf="form.controls.password.hasError('required')">Le mot de passe est obligatoire.</mat-error>
         <mat-error *ngIf="form.controls.password.hasError('minlength')">Au moins 8 caractères.</mat-error>
       </mat-form-field>
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" *ngIf="utilisateur || role !== Role.Admin">
         <mat-label>Date de naissance</mat-label>
         <input matInput type="date" formControlName="naissance" [max]="today" />
         <mat-error>La date de naissance est obligatoire.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" *ngIf="!utilisateur && role === Role.Admin">
+        <mat-label>Âge</mat-label>
+        <input matInput type="number" min="18" max="99" step="1" formControlName="age" />
+        <mat-error *ngIf="form.controls.age.hasError('required')">L’âge est obligatoire.</mat-error>
+        <mat-error *ngIf="!form.controls.age.hasError('required')">L’âge doit être un nombre entier entre 18 et 99.</mat-error>
       </mat-form-field>
 
       <ng-container *ngIf="role === Role.Collaborateur">
@@ -83,7 +89,7 @@
         </mat-form-field>
       </ng-container>
     </div>
-    <p class="form-hint" *ngIf="!utilisateur">Le téléphone, le pays et le pseudo se complètent ensuite avec « Modifier ».</p>
+    <p class="form-hint" *ngIf="!utilisateur && role !== Role.Admin">Le téléphone, le pays et le pseudo se complètent ensuite avec « Modifier ».</p>
   </mat-dialog-content>
   <mat-dialog-actions align="end">
     <button mat-button type="button" (click)="dialogRef.close(false)">Annuler</button>
