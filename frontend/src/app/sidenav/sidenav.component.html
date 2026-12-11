@@ -1,18 +1,24 @@
-<mat-nav-list>
-  <div class="logo py-4">
-    <h1 style="color: rgb(249, 249, 249)">Formation</h1>
+<ng-container *ngIf="session.user$ | async as user">
+  <div class="brand">
+    <span class="brand-mark"><mat-icon svgIcon="school"></mat-icon></span>
+    <span class="brand-name">Gestion de formation</span>
   </div>
   <mat-divider></mat-divider>
-  <h2 matSubheader class="mt-2">APPLICATIONS</h2>
 
-  <a mat-list-item routerLinkActive="list-item-active" routerLink="/responsable//home">
-    <mat-icon>home</mat-icon> Home
-  </a>
-  <a mat-list-item routerLinkActive="list-item-active" routerLink="/responsable/formation">
-    <mat-icon>dashboard</mat-icon> Formation
-  </a>
-  <a mat-list-item> <mat-icon>edit</mat-icon> Link 3 </a>
-  <a mat-list-item> <mat-icon>edit</mat-icon> Link 4 </a>
-  <a mat-list-item> <mat-icon>edit</mat-icon> Link 5 </a>
-  <a mat-list-item> <mat-icon>edit</mat-icon> Link 6 </a>
-</mat-nav-list>
+  <p class="section">Espace {{ user.role | label:'role' | lowercase }}</p>
+  <mat-nav-list>
+    <a mat-list-item *ngFor="let item of menuFor(user.role)" [routerLink]="item.path" routerLinkActive="list-item-active" (click)="navigate.emit()">
+      <mat-icon [svgIcon]="item.icon"></mat-icon> {{ item.label }}
+    </a>
+  </mat-nav-list>
+
+  <p class="section">Mon compte</p>
+  <mat-nav-list>
+    <a mat-list-item routerLink="/profil" routerLinkActive="list-item-active" (click)="navigate.emit()">
+      <mat-icon svgIcon="person"></mat-icon> Mon profil
+    </a>
+    <button mat-list-item type="button" (click)="logout()">
+      <mat-icon svgIcon="logout"></mat-icon> Déconnexion
+    </button>
+  </mat-nav-list>
+</ng-container>

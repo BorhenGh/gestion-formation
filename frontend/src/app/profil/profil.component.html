@@ -1,0 +1,86 @@
+<div class="page" *ngIf="user as u">
+  <div class="page-header">
+    <div class="identity">
+      <span class="avatar big">{{ u | initials }}</span>
+      <div>
+        <h1>{{ u.prenom }} {{ u.nom }}</h1>
+        <p>{{ u.email }} · <span class="badge" [ngClass]="'badge-' + u.role">{{ u.role | label:'role' }}</span></p>
+      </div>
+    </div>
+  </div>
+
+  <form class="card card-body" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 class="card-title"><mat-icon svgIcon="person"></mat-icon>Mes informations</h2>
+    <p class="form-hint" *ngIf="!editable">Compte administrateur : ces informations sont en lecture seule.</p>
+    <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
+
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Prénom</mat-label>
+        <input matInput formControlName="prenom" autocomplete="given-name" />
+        <mat-error>Le prénom est obligatoire.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Nom</mat-label>
+        <input matInput formControlName="nom" autocomplete="family-name" />
+        <mat-error>Le nom est obligatoire.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Date de naissance</mat-label>
+        <input matInput type="date" formControlName="naissance" [max]="today" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Téléphone</mat-label>
+        <input matInput type="tel" inputmode="numeric" formControlName="telephone" placeholder="8 chiffres" autocomplete="tel" />
+        <mat-error>Le téléphone doit contenir 8 chiffres.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Pays</mat-label>
+        <input matInput formControlName="pays" autocomplete="country-name" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Pseudo</mat-label>
+        <input matInput formControlName="pseudo" autocomplete="nickname" />
+      </mat-form-field>
+
+      <ng-container *ngIf="u.role === Role.Collaborateur">
+        <mat-form-field appearance="outline">
+          <mat-label>Diplôme</mat-label>
+          <input matInput formControlName="diplome" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Niveau</mat-label>
+          <mat-select formControlName="niveau">
+            <mat-option value="">—</mat-option>
+            <mat-option *ngFor="let n of niveaux" [value]="n.value">{{ n.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </ng-container>
+
+      <ng-container *ngIf="u.role === Role.Responsable">
+        <mat-form-field appearance="outline">
+          <mat-label>Grade</mat-label>
+          <input matInput formControlName="grade" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Spécialité</mat-label>
+          <mat-select formControlName="specialite">
+            <mat-option value="">—</mat-option>
+            <mat-option *ngFor="let s of specialites" [value]="s.value">{{ s.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </ng-container>
+
+      <mat-form-field appearance="outline" class="full" *ngIf="editable">
+        <mat-label>Nouveau mot de passe (facultatif)</mat-label>
+        <input matInput type="password" formControlName="password" autocomplete="new-password" />
+        <mat-hint>Laissez vide pour garder le mot de passe actuel.</mat-hint>
+        <mat-error>Au moins 8 caractères.</mat-error>
+      </mat-form-field>
+    </div>
+
+    <div class="form-actions" *ngIf="editable">
+      <button mat-flat-button color="primary" type="submit" [disabled]="saving || form.pristine">Enregistrer</button>
+    </div>
+  </form>
+</div>

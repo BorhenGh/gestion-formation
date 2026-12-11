@@ -1,129 +1,116 @@
-import { Component } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { MatSnackBar, MatSnackBarConfig } from '@angular/material/snack-bar';
-import { JwtHelperService } from '@auth0/angular-jwt';
-import { Router } from '@angular/router';
-import { LoginRequest } from '../models/login-request';
-import { AuthService } from '../services/auth.service';
-import { RegisterRequest } from '../models/register-request';
+import { Component, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { environment } from 'src/environments/environment';
 import { Role } from '../models/role';
+import { AuthService } from '../services/auth.service';
+import { NIVEAUX, apiError } from '../shared/labels';
+import { NotifyService } from '../shared/notify.service';
+
+interface DemoAccount { label: string; email: string; }
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss']
+  styleUrls: ['./login.component.scss'],
 })
-export class LoginComponent {
-  registerRequest: RegisterRequest = {
-    firstname: '',
-    lastname: '',
-    email: '',
-    password: '',
-    role: Role.Collaborateur,
-    age: 0,
-    grade: ''
-  };
-  DataResponse :any;
-  loginRequest: LoginRequest = { email: '', password: '' };
-  constructor(private http: HttpClient, private jwtHelper: JwtHelperService ,  
-    private routes:Router,private authService: AuthService, private snackBar: MatSnackBar) {}
+export class LoginComponent implements OnInit {
+  readonly demo = environment.demo;
+  readonly demoPassword = 'demo1234';
+  readonly demoAccounts: DemoAccount[] = [
+    { label: 'Responsable', email: 'responsable@demo.tn' },
+    { label: 'Collaborateur', email: 'collaborateur@demo.tn' },
+    { label: 'Administrateur', email: 'admin@demo.tn' },
+  ];
+  readonly niveaux = NIVEAUX;
+  readonly today = new Date().toISOString().slice(0, 10);
 
-    showSuccessMessage() {
-      const config = new MatSnackBarConfig();
-      config.duration = 3000; // Duration in milliseconds
-      config.horizontalPosition = 'center'; // Set the horizontal position to center
-      config.verticalPosition = 'top'; // Set the vertical position to top
-  
-      this.snackBar.open('Registration succeeded!', 'Close', config);
+  mode: 'login' | 'signup' = 'login';
+  loading = false;
+  error = '';
+  info = '';
+
+  loginForm = new FormGroup({
+    email: new FormControl(environment.demo ? 'responsable@demo.tn' : '', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    password: new FormControl(environment.demo ? 'demo1234' : '', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  signupForm = new FormGroup({
+    firstname: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(60)] }),
+    lastname: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(60)] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8)] }),
+    naissance: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    diplome: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(120)] }),
+    niveau: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  constructor(private auth: AuthService, private router: Router, private route: ActivatedRoute, private notify: NotifyService) {}
+
+  ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('expire')) {
+      this.info = 'Votre session a expiré. Veuillez vous reconnecter.';
     }
-
-    showFailMessage() {
-      
-      const config = new MatSnackBarConfig();
-      config.duration = 3000; // Duration in milliseconds
-      config.horizontalPosition = 'center'; // Set the horizontal position to center
-      config.verticalPosition = 'top'; // Set the vertical position to top
-  
-      this.snackBar.open('Registration failed!', 'Close', config);
-    }
-
-    LoginFailMessage() {
-      
-      const config = new MatSnackBarConfig();
-      config.duration = 3000; // Duration in milliseconds
-      config.horizontalPosition = 'center'; // Set the horizontal position to center
-      config.verticalPosition = 'top'; // Set the vertical position to top
-  
-      this.snackBar.open('Login failed!', 'Close', config);
-    }
-
-  login() {
-    console.log(this.loginRequest);
-    this.authService.login(this.loginRequest)
-
-      .subscribe(
-        (response) => {
-        this.DataResponse = response
-        if(this.DataResponse['access_token'] !=null){   // Handle successful login response
-          const accessToken = response.access_token;
-          const refreshToken = response.refresh_token;
-          console.log('Access Token:', accessToken);
-          console.log('Refresh Token:', refreshToken);
-
-          // Store the tokens in local storage or session storage
-          localStorage.setItem('access_token', accessToken);
-          localStorage.setItem('refresh_token', refreshToken);
-
-          // Decode the access token to extract user information
-          const decodedToken = this.authService.decodeToken(accessToken);
-          console.log('Decoded Token:', decodedToken);
-
-          // Access user information from the decoded token
-          localStorage.setItem('user_info', JSON.stringify(decodedToken));
-        
-        this.routes.navigate(['/responsable/home']); 
-        }
-          // Redirect or perform further actions
-          // e.g., navigate to a protected route
-        },
-        (error: any) => {
-          this.LoginFailMessage();
-          // Handle error response
-          console.error('Login failed:', error);
-        }
-      );
   }
 
+  switchMode(mode: 'login' | 'signup'): void {
+    this.mode = mode;
+    this.error = '';
+    this.info = '';
+  }
 
-  register() {
-    this.authService.register(this.registerRequest)
-      .subscribe(
-        (response: any) => {
-          // Handle successful registration response
-          const accessToken = response.access_token;
-          const refreshToken = response.refresh_token;
-          console.log('Access Token:', accessToken);
-          console.log('Refresh Token:', refreshToken);
+  useDemoAccount(account: DemoAccount): void {
+    this.loginForm.setValue({ email: account.email, password: this.demoPassword });
+    this.error = '';
+  }
 
-          // Store the tokens in local storage
-          localStorage.setItem('access_token', accessToken);
-          localStorage.setItem('refresh_token', refreshToken);
+  login(): void {
+    this.error = '';
+    this.info = '';
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
+    this.loading = true;
+    this.auth.login(this.loginForm.getRawValue()).subscribe({
+      next: (user) => {
+        this.loading = false;
+        this.router.navigateByUrl(this.auth.homeUrl(user.role));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.loading = false;
+        this.error = this.loginError(err);
+      },
+    });
+  }
 
-          // Decode the access token to extract user information
-          const decodedToken = this.authService.decodeToken(accessToken);
-          console.log('Decoded Token:', decodedToken);
+  signUp(): void {
+    this.error = '';
+    if (this.signupForm.invalid) {
+      this.signupForm.markAllAsTouched();
+      return;
+    }
+    this.loading = true;
+    this.auth.signUp({ ...this.signupForm.getRawValue(), role: Role.Collaborateur }).subscribe({
+      next: (user) => {
+        this.loading = false;
+        this.notify.success('Votre compte est créé. Bienvenue !');
+        this.router.navigateByUrl(this.auth.homeUrl(user.role));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.loading = false;
+        this.error = err.status === 409
+          ? 'Un compte existe déjà avec cet email.'
+          : apiError(err, 'L’inscription a échoué. Vérifiez les informations saisies ou réessayez plus tard.');
+      },
+    });
+  }
 
-          // Store the decoded token in local storage
-          localStorage.setItem('user_info', JSON.stringify(decodedToken));
-          this.showSuccessMessage();
-          // Redirect or perform further actions
-          // e.g., navigate to a protected route
-        },
-        (error: any) => {
-          this.showFailMessage();
-          // Handle error response
-          console.error('Registration failed:', error);
-        }
-      );
+  /** Le backend répond 401 quand l'email ou le mot de passe est faux (403 avant la correction du contrôleur). */
+  private loginError(err: HttpErrorResponse): string {
+    if (err.status === 401 || err.status === 403) { return 'Email ou mot de passe incorrect.'; }
+    if (err.status === 404) { return 'Connexion réussie, mais le profil de ce compte est introuvable.'; }
+    return apiError(err, 'La connexion a échoué. Veuillez réessayer.');
   }
 }

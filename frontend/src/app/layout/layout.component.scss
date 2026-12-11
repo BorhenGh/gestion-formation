@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+mat-drawer-container {
+  height: 100%;
+  background: var(--gf-bg);
+}
+
+mat-drawer {
+  width: 260px;
+  max-width: 84vw;
+  background: var(--gf-navy);
+  border-right: 0;
+}
+
+mat-drawer-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+main {
+  flex: 1;
+}

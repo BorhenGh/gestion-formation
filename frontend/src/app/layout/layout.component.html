@@ -1,0 +1,11 @@
+<mat-drawer-container [hasBackdrop]="isMobile">
+  <mat-drawer [mode]="isMobile ? 'over' : 'side'" [opened]="sideBarOpen" (closedStart)="sideBarOpen = false" [autoFocus]="false">
+    <app-sidenav (navigate)="onNavigate()"></app-sidenav>
+  </mat-drawer>
+  <mat-drawer-content>
+    <app-header (toggleSidebarForMe)="sideBarToggler()"></app-header>
+    <main>
+      <router-outlet></router-outlet>
+    </main>
+  </mat-drawer-content>
+</mat-drawer-container>
