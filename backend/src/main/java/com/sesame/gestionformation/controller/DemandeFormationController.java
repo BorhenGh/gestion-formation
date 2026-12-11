@@ -100,6 +100,10 @@ public class DemandeFormationController implements DemandeFormationapi {
         // Here, you would need to retrieve the Collaborateur object based on the provided userId
 
         Collaborateur user = cr.findById(userId).orElse(null);
+        if (user == null) {
+            // Collaborateur inconnu : 404, comme getDemandeFormationsByCollaborateur
+            return ResponseEntity.notFound().build();
+        }
 
         List<DemandeFormation> validerDemandeFormations = demandeFormationService.getValiderDemandeFormationByUser(user);
         return new ResponseEntity<>(validerDemandeFormations, HttpStatus.OK);
@@ -128,6 +132,9 @@ public class DemandeFormationController implements DemandeFormationapi {
         // Here, you would need to retrieve the Collaborateur object based on the provided userId
 
         Collaborateur user = cr.findById(userId).orElse(null);
+        if (user == null) {
+            return ResponseEntity.notFound().build();
+        }
 
         List<DemandeFormation> annulerDemandeFormations = demandeFormationService.getAnnulerDemandeFormationByUser(user);
         return new ResponseEntity<>(annulerDemandeFormations, HttpStatus.OK);
@@ -138,6 +145,9 @@ public class DemandeFormationController implements DemandeFormationapi {
         // Here, you would need to retrieve the Collaborateur object based on the provided userId
 
         Collaborateur user = cr.findById(userId).orElse(null);
+        if (user == null) {
+            return ResponseEntity.notFound().build();
+        }
 
         List<DemandeFormation> encoursDemandeFormations = demandeFormationService.getEnCoursDemandeFormationByUser(user);
         return new ResponseEntity<>(encoursDemandeFormations, HttpStatus.OK);

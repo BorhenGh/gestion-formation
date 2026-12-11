@@ -1,6 +1,7 @@
 package com.sesame.gestionformation.services.impl;
 
 import com.sesame.gestionformation.dao.FormationRepository;
+import com.sesame.gestionformation.exception.EntityNotFoundException;
 import com.sesame.gestionformation.model.Formation;
 import com.sesame.gestionformation.model.Responsable;
 import com.sesame.gestionformation.services.FormationService;
@@ -38,16 +39,16 @@ public class FormationServiceImpl implements FormationService {
 
         if (id == null){
             log.error("id {} de formation est null ",id);
+            return;
         }
         formationRepository.deleteById(id);
     }
 
     @Override
     public Formation updateFormation(Long id, Formation formation) {
-        Optional<Formation> optionalFormation = Optional.ofNullable(formationRepository.findById(id).orElse(null));
-
-
-        Formation existingFormation = optionalFormation.get();
+        // Formation inconnue : 404 (un Optional vide provoquait une erreur 500).
+        Formation existingFormation = formationRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Formation non trouvée avec l'ID : " + id));
 
 
 

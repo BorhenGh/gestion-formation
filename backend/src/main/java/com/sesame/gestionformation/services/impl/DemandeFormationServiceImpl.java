@@ -3,6 +3,8 @@ package com.sesame.gestionformation.services.impl;
 import com.sesame.gestionformation.dao.CollaborateurRepository;
 import com.sesame.gestionformation.dao.DemandeFormationRepository;
 import com.sesame.gestionformation.dao.FormationRepository;
+import com.sesame.gestionformation.exception.EntityNotFoundException;
+import com.sesame.gestionformation.exception.ErrorCodes;
 import com.sesame.gestionformation.exception.InvalidEntityException;
 import com.sesame.gestionformation.model.Collaborateur;
 import com.sesame.gestionformation.model.DemandeFormation;
@@ -12,7 +14,7 @@ import com.sesame.gestionformation.services.DemandeFormationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.webjars.NotFoundException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.Date;
@@ -35,12 +37,14 @@ public class DemandeFormationServiceImpl implements DemandeFormationService {
 }
     public DemandeFormation createDemandeFormation(DemandeFormation demandeFormation) {
         if (demandeFormation.getIddemande() != null) {
-            throw new InvalidEntityException("ID de demande de formation déjà défini");
+            throw new InvalidEntityException("ID de demande de formation déjà défini", ErrorCodes.DemandeFormation_Not_Valid);
         }
         Formation formation = demandeFormation.getFormation();
         Collaborateur collaborateur = demandeFormation.getCollaborateur();
 
-        if (formation != null && collaborateur != null) {
+        // Les identifiants sont vérifiés avant l'accès à la base : findById(null) lèverait une erreur 500.
+        if (formation != null && formation.getIdformation() != null
+                && collaborateur != null && collaborateur.getId_user() != null) {
             Formation formationEnBase = formationRepository.findById(formation.getIdformation()).orElse(null);
             Collaborateur collaborateur1 = collaborateurRepository.findById(collaborateur.getId_user()).orElse(null);
 
@@ -56,37 +60,37 @@ public class DemandeFormationServiceImpl implements DemandeFormationService {
 
                     return demandeFormationRepository.save(demandeFormation);
                 } else {
-                    throw new InvalidEntityException("Enregistrement échoué : demande de formation déjà existante ou nombre de places insuffisant");
+                    throw new InvalidEntityException("Enregistrement échoué : demande de formation déjà existante ou nombre de places insuffisant", ErrorCodes.DemandeFormation_Not_Valid);
                 }
             } else {
-                throw new InvalidEntityException("Enregistrement échoué : formation ou collaborateur non trouvé");
+                throw new InvalidEntityException("Enregistrement échoué : formation ou collaborateur non trouvé", ErrorCodes.DemandeFormation_Not_Valid);
             }
         } else {
-            throw new InvalidEntityException("Enregistrement échoué : formation ou collaborateur non trouvé");
+            throw new InvalidEntityException("Enregistrement échoué : formation ou collaborateur non trouvé", ErrorCodes.DemandeFormation_Not_Valid);
         }
     }
 
 
     @Override
+    @Transactional
     public DemandeFormation validerDemandeFormation(Long idDemandeFormation) {
 
         // Vérifier que l'ID de la demande de formation n'est pas null
         if (idDemandeFormation == null) {
-            throw new IllegalArgumentException("L'ID de la demande de formation ne peut pas être null");
+            throw new InvalidEntityException("L'ID de la demande de formation ne peut pas être null", ErrorCodes.DemandeFormation_Not_Valid);
         }
 
         // Rechercher la demande de formation correspondant à l'ID
-        Optional<DemandeFormation> demandeFormationOpt = demandeFormationRepository.findById(idDemandeFormation);
-        if (!demandeFormationOpt.isPresent()) {
-            throw new NotFoundException("Demande de formation non trouvée avec l'ID : " + idDemandeFormation);
-        }
-
-        DemandeFormation demandeFormation = demandeFormationOpt.get();
+        DemandeFormation demandeFormation = demandeFormationRepository.findById(idDemandeFormation)
+                .orElseThrow(() -> new EntityNotFoundException("Demande de formation non trouvée avec l'ID : " + idDemandeFormation, ErrorCodes.DemandeFormation_Not_Found));
         Formation formation = demandeFormation.getFormation();
 
-         //Vérifier si la demande de formation est à l'état "en cours"
-        if (demandeFormation.getEtat() != EtatDemande.En_cours) {
-          //  throw new IllegalStateException("La demande de formation n'est pas à l'état 'en cours'");
+        // Une demande déjà validée occupe déjà sa place : la revalider ne doit pas la compter deux fois.
+        if (demandeFormation.getEtat() == EtatDemande.Valider) {
+            return demandeFormation;
+        }
+        if (formation == null) {
+            throw new InvalidEntityException("La demande n'est rattachée à aucune formation", ErrorCodes.DemandeFormation_Not_Valid);
         }
 
         // Vérifier si la formation a des places disponibles
@@ -96,7 +100,8 @@ public class DemandeFormationServiceImpl implements DemandeFormationService {
             formation.setNbre_places(nbPlaces + 1);
             demandeFormation.setEtat(EtatDemande.Valider);
         } else {
-            throw new IllegalStateException("La formation a atteint le quota maximum de participants");
+            // 400 : le quota est une règle métier, pas une erreur du serveur (c'était une IllegalStateException, donc 500).
+            throw new InvalidEntityException("La formation a atteint le quota maximum de participants", ErrorCodes.DemandeFormation_Not_Valid);
         }
 
         // Retourner la demande de formation mise à jour
@@ -104,11 +109,16 @@ public class DemandeFormationServiceImpl implements DemandeFormationService {
     }
 
     @Override
+    @Transactional
     public DemandeFormation annulerDemandeFormation(Long idDemandeFormation) {
+        if (idDemandeFormation == null) {
+            throw new InvalidEntityException("L'ID de la demande de formation ne peut pas être null", ErrorCodes.DemandeFormation_Not_Valid);
+        }
         DemandeFormation demandeFormation = demandeFormationRepository.findById(idDemandeFormation)
-                .orElseThrow(() -> new NotFoundException("Demande de formation non trouvée avec l'ID : " + idDemandeFormation));
+                .orElseThrow(() -> new EntityNotFoundException("Demande de formation non trouvée avec l'ID : " + idDemandeFormation, ErrorCodes.DemandeFormation_Not_Found));
 
-        // Logique d'annulation de la demande de formation
+        // Annuler une demande validée libère la place qu'elle occupait.
+        libererPlace(demandeFormation);
         demandeFormation.setEtat(EtatDemande.Annuler);
 
         return demandeFormationRepository.save(demandeFormation);
@@ -165,12 +175,18 @@ public class DemandeFormationServiceImpl implements DemandeFormationService {
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
 
         if (id == null){
-            log.error("id {} de formation est null ",id);
+            log.error("id de la demande de formation est null");
+            return;
         }
-        demandeFormationRepository.deleteById(id);
+        // Supprimer une demande validée libère aussi sa place.
+        demandeFormationRepository.findById(id).ifPresent(demandeFormation -> {
+            libererPlace(demandeFormation);
+            demandeFormationRepository.delete(demandeFormation);
+        });
     }
 
     @Override
@@ -193,6 +209,14 @@ public class DemandeFormationServiceImpl implements DemandeFormationService {
     public List<DemandeFormation> findAllAnnulerEn_Cours() {
         List<EtatDemande> etats = Arrays.asList(EtatDemande.Annuler, EtatDemande.Valider);
         return demandeFormationRepository.findAllByEtatIn(etats);
+    }
+
+    /** nbre_places compte les demandes validées : on le décrémente quand une demande validée est annulée ou supprimée. */
+    private void libererPlace(DemandeFormation demandeFormation) {
+        Formation formation = demandeFormation.getFormation();
+        if (demandeFormation.getEtat() == EtatDemande.Valider && formation != null && formation.getNbre_places() > 0) {
+            formation.setNbre_places(formation.getNbre_places() - 1);
+        }
     }
 
 }

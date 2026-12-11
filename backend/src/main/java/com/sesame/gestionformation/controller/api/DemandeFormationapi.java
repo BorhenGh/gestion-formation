@@ -19,7 +19,7 @@ public interface DemandeFormationapi {
     @PutMapping(Api_Root +"/annuler/{idDemandeFormation}")
     DemandeFormation annulerDemandeFormation(@PathVariable("idDemandeFormation")Long idDemandeFormation);
     @GetMapping(value = Api_Root+"/demandeformation/{iddemande}")
-    Optional<DemandeFormation> findById(@PathVariable("idDemandeFormation")Long id);
+    Optional<DemandeFormation> findById(@PathVariable("iddemande")Long id);
     @GetMapping(value = Api_Root+"/demandeformation/All")
     List<DemandeFormation> findAll();
     @GetMapping(value = Api_Root+"/nombrevalides")
