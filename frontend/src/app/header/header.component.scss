@@ -41,11 +41,17 @@ mat-toolbar {
   align-items: flex-start;
   line-height: 1.15;
   text-align: left;
+  min-width: 0;
 }
 
 .user-name {
   font-size: 14px;
   font-weight: 600;
+  /* Nom très long : coupé par des points de suspension, la barre garde sa largeur */
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-role {

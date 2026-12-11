@@ -46,7 +46,7 @@
             </td>
             <td data-label="Rôle"><span class="badge" [ngClass]="'badge-' + u.role">{{ u.role | label:'role' }}</span></td>
             <td data-label="Téléphone" class="nowrap">{{ u.telephone ? u.telephone : '—' }}</td>
-            <td data-label="Pays">{{ u.pays || '—' }}</td>
+            <td data-label="Pays" class="text">{{ u.pays || '—' }}</td>
             <td class="actions">
               <span class="muted" *ngIf="u.id_user === session.user?.id_user">Votre compte</span>
               <ng-container *ngIf="u.id_user !== session.user?.id_user">

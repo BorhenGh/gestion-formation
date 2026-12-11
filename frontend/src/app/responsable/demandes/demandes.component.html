@@ -37,7 +37,7 @@
               <span class="strong">{{ d.collaborateur.prenom }} {{ d.collaborateur.nom }}</span>
               <span class="sub">{{ d.collaborateur.email }}</span>
             </td>
-            <td data-label="Formation">
+            <td data-label="Formation" class="text">
               <span>{{ d.formation.titre }}
                 <span class="sub">Le {{ d.formation.date_formation | dateFr }} · {{ placesRestantes(d) }} place{{ placesRestantes(d) > 1 ? 's' : '' }} restante{{ placesRestantes(d) > 1 ? 's' : '' }} sur {{ d.formation.quota_max }}</span>
               </span>

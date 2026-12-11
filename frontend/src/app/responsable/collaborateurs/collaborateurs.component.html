@@ -38,7 +38,7 @@
               <span class="strong">{{ u.prenom }} {{ u.nom }}</span>
               <span class="sub">{{ u.email }}</span>
             </td>
-            <td data-label="Diplôme">{{ u.diplome || '—' }}</td>
+            <td data-label="Diplôme" class="text">{{ u.diplome || '—' }}</td>
             <td data-label="Niveau">{{ u.niveau | label:'niveau' }}</td>
             <td data-label="Téléphone" class="nowrap">{{ u.telephone ? u.telephone : '—' }}</td>
             <td class="actions">

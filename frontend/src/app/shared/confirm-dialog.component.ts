@@ -23,7 +23,7 @@ export interface ConfirmData {
       </button>
     </mat-dialog-actions>
   `,
-  styles: ['.confirm-text { margin: 0; line-height: 1.5; }'],
+  styles: ['.confirm-text { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }'],
 })
 export class ConfirmDialogComponent {
   constructor(@Inject(MAT_DIALOG_DATA) public data: ConfirmData) {}
